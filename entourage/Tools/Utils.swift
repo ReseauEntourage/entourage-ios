@@ -15,7 +15,7 @@ import UIKit
     static func displayDistance(distance:Double) -> String {
         var distString = ""
         if distance < 1 {
-            let distance_in_meter = 100 * distance
+            let distance_in_meter = 1000 * max(0, distance) // km -> m (était ×100 : 0,5 km affichait « 50 m »)
             distString = String.init(format: "Atm".localized, distance_in_meter.rounded())
             return distString
         }else{
@@ -26,7 +26,7 @@ import UIKit
     static func displayBaseStringDistance(distance:Double)-> String {
         var distString = ""
         if distance < 1 {
-            let distance_in_meter = 100 * distance
+            let distance_in_meter = 1000 * max(0, distance) // km -> m (était ×100 : 0,5 km affichait « 50 m »)
             distString = String(format: "%.0f m", distance_in_meter.rounded())
             return distString
         }else{
@@ -172,7 +172,7 @@ import UIKit
         if date != nil {
             let dateFormat = DateFormatter()
             dateFormat.locale = Locale.getPreferredLocale()
-            dateFormat.dateFormat = "dd.MM.YYYY"
+            dateFormat.dateFormat = "dd.MM.yyyy"
             dateString =  dateFormat.string(from: date!)
         }
         
@@ -184,7 +184,7 @@ import UIKit
         if date != nil {
             let dateFormat = DateFormatter()
             dateFormat.locale = Locale.getPreferredLocale()
-            dateFormat.dateFormat = "dd.MM.YYYY à HH'h'mm"
+            dateFormat.dateFormat = "dd.MM.yyyy à HH'h'mm"
             dateString =  dateFormat.string(from: date!)
         }
         
@@ -196,7 +196,7 @@ import UIKit
         if date != nil {
             let dateFormat = DateFormatter()
             dateFormat.locale = Locale.getPreferredLocale()
-            dateFormat.dateFormat = "dd MMMM YYYY à HH'h'mm"
+            dateFormat.dateFormat = "dd MMMM yyyy à HH'h'mm"
             dateString =  dateFormat.string(from: date!)
         }
         
@@ -233,11 +233,11 @@ import UIKit
                 let dfName = DateFormatter()
                 dfName.locale = Locale.getPreferredLocale()
                 dfName.dateFormat = "EEEE"
-                dateFormat.dateFormat = "dd MMMM YYYY"
+                dateFormat.dateFormat = "dd MMMM yyyy"
                 dateString =  "\(dfName.string(from: date!).capitalized) \(dateFormat.string(from: date!))"
             }
             else {
-                dateFormat.dateFormat = "dd MMMM YYYY"
+                dateFormat.dateFormat = "dd MMMM yyyy"
                 dateString =  dateFormat.string(from: date!)
             }
             
@@ -261,7 +261,7 @@ import UIKit
         
         let dateFormat = DateFormatter()
         dateFormat.locale = Locale.getPreferredLocale()
-        dateFormat.dateFormat = "dd MMMM YYYY"
+        dateFormat.dateFormat = "dd MMMM yyyy"
         dateString =  dateFormat.string(from: date)
         
         //dateString = capitalizeFirst ? "\("The".localized) \(dateString)" : "\("the".localized) \(dateString)"

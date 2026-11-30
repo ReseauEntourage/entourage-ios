@@ -84,7 +84,7 @@ struct WelcomeNationalGroupsListView: View {
                 Spacer()
                 HStack {
                     Spacer()
-                    Text("no_events_found".localized) // TODO: create a generic one or use existing
+                    Text("no_groups_found".localized)
                         .font(.custom("NunitoSans-Regular", size: 16))
                         .foregroundColor(.black)
                     Spacer()

@@ -2502,3 +2502,7 @@ Choose a topic to get started.";
 "a11y_photo" = "Photo";
 "a11y_create" = "Create";
 "a11y_notifications" = "Notifications";
+
+/* Listes de bienvenue vides (événements, groupes thématiques) */
+"no_events_found" = "No events at the moment.";
+"no_groups_found" = "No groups at the moment.";

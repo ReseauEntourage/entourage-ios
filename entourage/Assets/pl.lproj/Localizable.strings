@@ -2078,3 +2078,7 @@ Wybierz temat, aby zacząć.";
 "member_since_recent_format" = "Membre depuis %@";
 "member_since_year_format" = "Membre depuis **%d an** · %@";
 "member_since_years_format" = "Membre depuis **%d ans** · %@";
+
+/* Listes de bienvenue vides (événements, groupes thématiques) */
+"no_events_found" = "Brak wydarzeń w tej chwili.";
+"no_groups_found" = "Brak grup w tej chwili.";

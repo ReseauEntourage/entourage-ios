@@ -183,7 +183,9 @@ struct ActionStepShareView: View {
         let type = actionTypeName(isContrib: isContrib)
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                actionStepHeader(.share, store: store, title: String(format: ActionCreateStep.share.titleKey.localized, type, store.defaultGroupName))
+                actionStepHeader(.share, store: store, title: String(format: ActionCreateStep.share.titleKey.localized, type, store.defaultGroupName)
+                    // Nom de groupe vide (pas encore chargé) : pas de double espace avant le « ? ».
+                    .replacingOccurrences(of: "  ", with: " "))
 
                 FormFlowHint(text: String(format: "share_request_description".localized, type))
 

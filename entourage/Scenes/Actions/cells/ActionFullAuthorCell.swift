@@ -45,12 +45,15 @@ class ActionFullAuthorCell: UITableViewCell {
         if let date = action.author?.creationDate {
             let dateFormat = DateFormatter()
             dateFormat.locale = Locale.getPreferredLocale()
-            dateFormat.dateFormat = "MM/YYYY"
+            dateFormat.dateFormat = "MM/yyyy"
             let dateFormated = dateFormat.string(from: date)
             ui_subtitle.text = String.init(format: "action_member_since".localized, dateFormated)
+            ui_subtitle.isHidden = false
         }
         else {
-            ui_subtitle.text = String.init(format: "action_member_since".localized, "")
+            // Date d'inscription inconnue : pas de « Membre depuis » suivi de rien.
+            ui_subtitle.text = nil
+            ui_subtitle.isHidden = true
         }
         if(action.isMine()){
             ibBtnSignalProblem.setVisibilityGone()

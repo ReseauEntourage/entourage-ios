@@ -78,7 +78,8 @@ class ActionContribDetailHomeCell: UITableViewCell {
         if let _distance = action.distance {
             ui_distance?.text = _distance.displayDistance()
         }else{
-            ui_distance?.text = String.init(format: "AtKm".localized, "xx") //TODO: a changer plus tard
+            // Distance inconnue : on n'affiche que l'adresse (le format %.4g recevait la chaîne "xx", d'où « -2.696e-40 km »).
+            ui_distance?.text = nil
         }
         
     }

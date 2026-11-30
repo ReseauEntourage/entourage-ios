@@ -97,19 +97,11 @@ class EventDetailTopLightCell: UITableViewCell {
     
     func populateCell(event:Event?, delegate:EventDetailTopCellDelegate, isEntourageEvent:Bool, members:[UserLightNeighborhood]) {
         self.delegate = delegate
-        var numberOfOrga = 0
-        var nameOfOrga = ""
-        for member in members {
-            numberOfOrga += 1
-            if (numberOfOrga < 3){
-                nameOfOrga += "," + member.displayName
-            }
-        }
+        // « Organisé par A, B + 2 » (comme Android) : avant, « A,B4 » (pas d'espace, total collé au nom).
+        let numberOfOrga = members.count
+        var nameOfOrga = members.prefix(2).map { $0.displayName }.joined(separator: ", ")
         if numberOfOrga > 2 {
-            nameOfOrga = nameOfOrga + String(numberOfOrga)
-        }
-        if nameOfOrga.first == (",") {
-            nameOfOrga.removeFirst()
+            nameOfOrga += " + \(numberOfOrga - 2)"
         }
         ui_label_organised_by.text = "event_top_cell_organised_by".localized + nameOfOrga
         ui_view_organised_by.isHidden = false

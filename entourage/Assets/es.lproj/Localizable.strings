@@ -3456,3 +3456,7 @@ Il semble qu'elle n'ait pas sa place sur le réseau,\nmais vous pouvez toujours 
 "member_since_recent_format" = "Membre depuis %@";
 "member_since_year_format" = "Membre depuis **%d an** · %@";
 "member_since_years_format" = "Membre depuis **%d ans** · %@";
+
+/* Listes de bienvenue vides (événements, groupes thématiques) */
+"no_events_found" = "No hay eventos por el momento.";
+"no_groups_found" = "No hay grupos por el momento.";

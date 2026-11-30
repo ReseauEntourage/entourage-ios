@@ -46,7 +46,8 @@ class HomeCellAction:UITableViewCell{
             ui_image_pin.isHidden = false
         }else{
             let displayAddress = action.metadata?.displayAddress ?? ""
-            ui_label_distance.text = "\(String.init(format: "AtKm".localized, "xx")) - \(displayAddress)"
+            // Distance inconnue : on n'affiche que l'adresse (le format %.4g recevait la chaîne "xx", d'où « -2.696e-40 km »).
+            ui_label_distance.text = displayAddress
             ui_image_pin.isHidden = false
         }
     

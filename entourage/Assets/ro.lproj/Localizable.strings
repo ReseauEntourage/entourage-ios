@@ -1944,3 +1944,7 @@ Alegeți un subiect pentru a începe.";
 "member_since_months_format" = "Membre depuis **%d mois** · %@";
 "member_since_year_format" = "Membre depuis **%d an** · %@";
 "member_since_years_format" = "Membre depuis **%d ans** · %@";
+
+/* Listes de bienvenue vides (événements, groupes thématiques) */
+"no_events_found" = "Niciun eveniment deocamdată.";
+"no_groups_found" = "Niciun grup deocamdată.";

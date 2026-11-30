@@ -292,7 +292,7 @@ extension Double {
     func displayDistance() -> String {
         var distString = ""
         if self < 1 {
-            let distance_in_meter = 100 * self
+            let distance_in_meter = 1000 * max(0, self) // km -> m (était ×100 : 0,5 km affichait « 50 m »)
             distString = String.init(format: "Atm".localized, distance_in_meter.rounded())
             return distString
         }else{
@@ -303,7 +303,7 @@ extension Double {
     func displayBaseStringDistance()-> String {
         var distString = ""
         if self < 1 {
-            let distance_in_meter = 100 * self
+            let distance_in_meter = 1000 * max(0, self) // km -> m (était ×100 : 0,5 km affichait « 50 m »)
             distString = String(format: "%.4g m", distance_in_meter.rounded())
             return distString
         }else{

@@ -47,7 +47,8 @@ class ActionSolicitationDetailHomeCell: UITableViewCell {
             ui_location.text = _distance.displayDistance()
         }else{
             let displayAddress = action.metadata?.displayAddress ?? ""
-            ui_location.text = "\(String.init(format: "AtKm".localized, "xx")) - \(displayAddress)"
+            // Distance inconnue : on n'affiche que l'adresse (le format %.4g recevait la chaîne "xx", d'où « -2.696e-40 km »).
+            ui_location.text = displayAddress
         }
     
         ui_view_separator.isHidden = hideSeparator

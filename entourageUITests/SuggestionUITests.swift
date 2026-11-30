@@ -89,7 +89,7 @@ final class SuggestionUITests: UITestCase {
 
         row.tap()
         waitForRequest("GET outings/701")
-        screenshot("Événement ouvert")
+        screenshot("Événement ouvert", settle: 1.5)
         let tapped = requests(matching: "POST next_steps/interactions").contains {
             ($0.body["interaction"] as? [String: Any])?["kind"] as? String == "tapped"
         }

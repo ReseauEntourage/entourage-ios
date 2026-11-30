@@ -95,7 +95,7 @@ class MainUserActivitiesCell: UITableViewCell {
         
         let dateFormat = DateFormatter()
         dateFormat.locale = Locale.getPreferredLocale()
-        dateFormat.dateFormat = "MM/YYYY"
+        dateFormat.dateFormat = "MM/yyyy"
         if let _date = myDate {
             ui_member_date.text = dateFormat.string(from: _date)
         }else{

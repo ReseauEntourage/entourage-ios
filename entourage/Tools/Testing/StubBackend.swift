@@ -260,7 +260,12 @@ final class StubBackend {
             let action: [String: Any] = [
                 "id": id, "uuid": "stub-action-\(id)", "uuid_v2": "stub-action-\(id)", "status": "open",
                 "title": sent["title"] ?? "", "description": sent["description"] ?? "", "section": sent["section"] ?? "",
-                "author": ["id": 1, "display_name": "Camille Test"]
+                "author": ["id": 1, "display_name": "Camille Test"],
+                // Comme le vrai serveur : date de création et lieu, sinon le détail affiche « Créé - par »
+                // et une carte de France sans épingle.
+                "created_at": Self.apiDateString(Date()),
+                "location": sent["location"] ?? ["latitude": 48.8566, "longitude": 2.3522],
+                "metadata": ["city": "Paris", "display_address": "Paris (75004)"]
             ]
             remember(action, at: "\(path)/\(id)")
             return (201, Self.json([key: action]))
@@ -366,6 +371,15 @@ final class StubBackend {
     // MARK: - Conversation de test
 
     private static let conversationId = 301
+
+    /// Même format que les dates du serveur (« 2026-05-01T09:15:00.000+0000 »).
+    private static func apiDateString(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(identifier: "UTC")
+        formatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSSZ"
+        return formatter.string(from: date)
+    }
 
     private static let firstConversationMessage: [String: Any] = [
         "id": 8000, "content": "Bonjour, comment ça va ?", "content_html": "Bonjour, comment ça va ?",

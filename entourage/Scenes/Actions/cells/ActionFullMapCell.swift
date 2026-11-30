@@ -59,8 +59,8 @@ class ActionFullMapCell: UITableViewCell {
             ui_lbl_about_desc?.text = "\(_address) \(_km)"
             
         }else{
-            let _km = String.init(format: "atKm".localized, "xx")
-            ui_lbl_about_desc?.text = "\(_address) \(_km)"
+            // Distance inconnue : on n'affiche que l'adresse (le format %.4g recevait la chaîne "xx", d'où « -2.696e-40 km »).
+            ui_lbl_about_desc?.text = _address
         }
 
     }

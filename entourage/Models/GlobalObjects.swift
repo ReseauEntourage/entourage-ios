@@ -180,8 +180,17 @@ struct PostMessage:Codable {
         }
         
         let sortedDict = isAscendant ? dict.sorted { $0.key.date ?? Date() < $1.key.date ?? Date() } : dict.sorted { $0.key.date ?? Date() > $1.key.date ?? Date() }
-        
-        return sortedDict
+
+        // Les jours sont triés, mais pas les messages d'un même jour : ils gardaient l'ordre de la
+        // réponse API. Une réponse du plus récent au plus ancien affichait un message envoyé
+        // au-dessus des messages plus anciens. On trie donc aussi chaque journée par heure.
+        return sortedDict.map { entry in
+            let sortedMessages = entry.value.sorted {
+                let lhs = $0.createdDate ?? .distantFuture, rhs = $1.createdDate ?? .distantFuture
+                return isAscendant ? lhs < rhs : lhs > rhs
+            }
+            return (key: entry.key, value: sortedMessages)
+        }
     }
 }
 

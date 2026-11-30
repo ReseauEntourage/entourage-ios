@@ -194,7 +194,7 @@ class EventDatesCell: UITableViewCell {
         let formatter = DateFormatter()
         formatter.timeZone = TimeZone.current
         formatter.locale = currentLocale
-        formatter.dateFormat = "dd/MM/YYYY"
+        formatter.dateFormat = "dd/MM/yyyy"
         return formatter
     }
     private func getTimeFormatter() -> DateFormatter {

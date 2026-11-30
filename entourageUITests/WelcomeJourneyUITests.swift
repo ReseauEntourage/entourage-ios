@@ -172,7 +172,7 @@ final class WelcomeJourneyUITests: UITestCase {
         launchApp(events: [])
         XCTAssertTrue(journey.waitUntilVisible(), file: file, line: line)
 
-        self.step("Tap sur le bouton principal (\(step.rawValue))") {
+        self.step("Tap sur le bouton principal (\(step.rawValue))", settle: 1.5) {
             journey.tapCTA(step)
             let route = routeOpenedByStep[step]!
             XCTAssertNotNil(waitForRequest(route), file: file, line: line)
@@ -192,12 +192,12 @@ final class WelcomeJourneyUITests: UITestCase {
         launchApp(events: [])
         XCTAssertTrue(journey.waitUntilVisible())
 
-        step("Ouvrir la vidéo") { journey.tapCTA(.video) }
+        step("Ouvrir la vidéo", settle: 1.5) { journey.tapCTA(.video) }
         waitForRequest("GET resources/welcome")
 
         let continueButton = app.buttons["Continuer"]
         XCTAssertTrue(continueButton.waitForExistence(timeout: 10), "Bouton « Continuer » de la vidéo")
-        step("Continuer après la vidéo") {
+        step("Continuer après la vidéo", settle: 1.0) {
             // Le bouton peut être grisé quelques secondes tant que la vidéo n'est pas « vue ».
             let enabled = NSPredicate(format: "isEnabled == true")
             wait(for: [expectation(for: enabled, evaluatedWith: continueButton)], timeout: 15)
@@ -217,7 +217,7 @@ final class WelcomeJourneyUITests: UITestCase {
         XCTAssertTrue(journey.waitUntilVisible())
         journey.scrollTo(journey.redoButton(.papotages))
 
-        step("Découvrir cette étape (papotages)") { journey.redoButton(.papotages).tap() }
+        step("Découvrir cette étape (papotages)", settle: 1.5) { journey.redoButton(.papotages).tap() }
         XCTAssertNotNil(waitForRequest("GET outings"))
         XCTAssertTrue(requests(matching: skipRoute).isEmpty)
     }

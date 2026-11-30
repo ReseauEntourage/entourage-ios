@@ -144,7 +144,8 @@ class EventDetailFullCell: UITableViewCell {
             if let _distance = event.distance{
                 ui_label_distance.text = _distance.displayDistance()
             }else {
-                ui_label_distance.text = String.init(format: "AtKm".localized, "xx")
+                // Distance inconnue : on n'affiche que l'adresse (le format %.4g recevait la chaîne "xx", d'où « -2.696e-40 km »).
+                ui_label_distance.text = nil
             }
         }
         else {

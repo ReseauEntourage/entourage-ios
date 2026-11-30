@@ -83,7 +83,7 @@ struct WelcomeNationalGroupsListView: View {
                 } else if viewModel.groups.isEmpty || viewModel.hasError {
                     HStack {
                         Spacer()
-                        Text("no_events_found".localized)
+                        Text("no_groups_found".localized)
                             .font(.custom("NunitoSans-Regular", size: 16))
                             .foregroundColor(.black)
                         Spacer()

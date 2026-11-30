@@ -95,7 +95,17 @@ class UITestCase: XCTestCase {
     // MARK: - Captures
 
     /// Capture l'écran et la range dans `test-screenshots/<scénario>/NN_<étape>.png`.
-    func screenshot(_ step: String) {
+    ///
+    /// Avant la capture on laisse l'écran se poser : sans cela elle partait juste après le tap et
+    /// montrait encore l'écran précédent (bottom sheet pas encore ouverte, vidéo pas encore
+    /// présentée, squelettes de chargement). Une requête d'élément fait attendre XCUITest que
+    /// l'app soit au repos ; la courte pause couvre la fin des animations. `settle` ajoute une
+    /// attente pour ce qui charge en asynchrone (liste, détail, vidéo).
+    func screenshot(_ step: String, settle: TimeInterval = 0) {
+        if app != nil {
+            _ = app.windows.firstMatch.waitForExistence(timeout: 2)
+            Thread.sleep(forTimeInterval: 0.6 + settle)
+        }
         screenshotIndex += 1
         let slug = step.lowercased()
             .components(separatedBy: CharacterSet.alphanumerics.inverted)
@@ -113,10 +123,10 @@ class UITestCase: XCTestCase {
     }
 
     /// Exécute une action de scénario puis capture l'écran (une capture par clic).
-    func step(_ description: String, _ action: () -> Void) {
+    func step(_ description: String, settle: TimeInterval = 0, _ action: () -> Void) {
         XCTContext.runActivity(named: description) { _ in
             action()
-            screenshot(description)
+            screenshot(description, settle: settle)
         }
     }
 

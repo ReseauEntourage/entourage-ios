@@ -74,11 +74,14 @@ struct UniversalLinkManager {
                     // Android: CreateEventActivity
                     DeepLinkManager.showEventCreation()
                     
-                case "webinar":
+                case "webinar", "sensibilisation":
                     // Android: presenter.getEventSensibilisation()
+                    // sensibilisation (ateliers de sensibilisation) = même liste que webinar, comme sur Android ;
+                    // sans ce cas le lien tombait dans `default` et ouvrait un « événement » d'id "sensibilisation".
                     DeepLinkManager.showWelcomeWebinar()
 
-                case "welcome":
+                case "welcome", "first_steps":
+                    // first_steps (rendez-vous de bienvenue) = même liste que welcome (API outings/firsts_steps).
                     DeepLinkManager.showWelcomeEvent()
                     
                 case "chat_messages": // Format: /app/outings/chat_messages/ID_EVENT/ID_POST

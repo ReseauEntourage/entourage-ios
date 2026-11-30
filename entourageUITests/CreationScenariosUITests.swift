@@ -238,6 +238,16 @@ final class CreationScenariosUITests: UITestCase {
         XCTAssertEqual(event?["entourage_image_id"] as? Int, 32)
         let metadata = event?["metadata"] as? [String: Any]
         XCTAssertNotNil(metadata?["starts_at"], "La date de début doit être envoyée")
+        // La date envoyée doit être celle de demain (jour local ou UTC selon le fuseau de sérialisation).
+        let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: Date())!
+        let dayFormatter = DateFormatter()
+        dayFormatter.dateFormat = "yyyy-MM-dd"
+        let localDay = dayFormatter.string(from: tomorrow)
+        dayFormatter.timeZone = TimeZone(identifier: "UTC")
+        let utcDay = dayFormatter.string(from: tomorrow)
+        let startsAt = metadata?["starts_at"] as? String ?? ""
+        XCTAssertTrue(startsAt.hasPrefix(localDay) || startsAt.hasPrefix(utcDay),
+                      "Début attendu le \(localDay), reçu \(startsAt)")
         XCTAssertNotNil(metadata?["ends_at"], "La date de fin doit être envoyée")
 
         XCTAssertTrue(element("creation_end_title").waitForExistence(timeout: 10), "L'écran de confirmation doit s'afficher")
@@ -258,9 +268,12 @@ final class CreationScenariosUITests: UITestCase {
         let wheels = app.pickerWheels
         XCTAssertTrue(wheels.firstMatch.waitForExistence(timeout: 5), "La roue de date doit s'afficher")
         XCTAssertEqual(wheels.count, 3, "Jour, mois et année attendus")
-        wheels.element(boundBy: 0).adjust(toPickerWheelValue: day)
-        wheels.element(boundBy: 1).adjust(toPickerWheelValue: month)
+        // Année, puis mois, puis jour : régler le jour en premier le bornait à la date minimale du
+        // mois encore affiché (le 1er avec novembre affiché devenait le 30), puis le mois passait en
+        // décembre — l'événement était créé le 30/12 au lieu de demain.
         wheels.element(boundBy: 2).adjust(toPickerWheelValue: year)
+        wheels.element(boundBy: 1).adjust(toPickerWheelValue: month)
+        wheels.element(boundBy: 0).adjust(toPickerWheelValue: day)
     }
 
     // MARK: - Conversation
