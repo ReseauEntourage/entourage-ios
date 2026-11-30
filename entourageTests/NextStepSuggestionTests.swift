@@ -327,14 +327,14 @@ final class NextStepSuggestionTests: XCTestCase {
 
     func testPostMessageOpensTheGroup() throws {
         let card = try self.card(#"{"id":21,"kind":"post_message","placement":"hero","target":{"id":7,"name":"Voisins Ménilmontant"},"reasons":[{"code":"group_member_message","text":"Un petit message suffit."}]}"#)
-        XCTAssertEqual(card.destination, .neighborhoodPost(id: 7, name: "Voisins Ménilmontant", zone: nil, isNational: false))
+        XCTAssertEqual(card.destination, .neighborhood(id: 7))
         XCTAssertEqual(card.cta, .writeMessage)
     }
 
-    /// Un groupe thématique national n'a pas de zone : l'écran d'écriture le traite comme tel.
-    func testPostMessageKeepsTheGroupZone() throws {
-        let card = try self.card(#"{"id":26,"kind":"post_message","placement":"hero","target":{"id":9,"name":"Quartier Nord","zone":"paris","national":false},"reasons":[]}"#)
-        XCTAssertEqual(card.destination, .neighborhoodPost(id: 9, name: "Quartier Nord", zone: "paris", isNational: false))
+    /// Le fil du groupe s'ouvre sans écran de saisie, que le groupe soit de voisins ou thématique.
+    func testPostMessageOpensTheFeedOfANationalGroup() throws {
+        let card = try self.card(#"{"id":26,"kind":"post_message","placement":"hero","target":{"id":9,"name":"Quartier Nord","national":true},"reasons":[]}"#)
+        XCTAssertEqual(card.destination, .neighborhood(id: 9))
     }
 
     func testContentPathOpensTheFirstUnreadResource() throws {

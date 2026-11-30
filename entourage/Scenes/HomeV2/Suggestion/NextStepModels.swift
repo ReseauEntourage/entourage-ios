@@ -263,8 +263,9 @@ enum NextStepAdapter {
         case .postMessage:
             guard let target = target, let id = id, let title = target.title else { return nil }
             // Le badge distingue le groupe de voisins du groupe thématique (national) ; le texte est la phrase du moteur, comme Android.
+            // Le tap ouvre le fil du groupe, sans écran de saisie : la personne y lit les échanges avant d'écrire.
             return make(title: title, isNational: target.isNational, body: reasons.first?.text, metas: groupMetas(target),
-                        destination: .neighborhoodPost(id: id, name: title, zone: target.zone, isNational: target.isNational))
+                        destination: .neighborhood(id: id))
 
         case .becomeAmbassador:
             // Comme Android : seule une adresse https ouvre le formulaire, sinon pas de card.

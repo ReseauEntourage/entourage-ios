@@ -291,13 +291,6 @@ final class SuggestionCoordinator {
         switch destination {
         case .outing(let id): DeepLinkManager.showOuting(id: id)
         case .neighborhood(let id): DeepLinkManager.showNeighborhoodDetail(id: id)
-        case .neighborhoodPost(let id, let name, let zone, let isNational):
-            var group = Neighborhood()
-            group.uid = id
-            group.name = name
-            group.zone = zone
-            group.national = isNational
-            DeepLinkManager.showNeighborhoodDetailWithCreatePost(id: id, group: group)
         case .action(let id, let isContrib): DeepLinkManager.showAction(id: id, isContrib: isContrib)
         case .resource(let id): DeepLinkManager.showResource(id: id)
         case .poi(let id): DeepLinkManager.showPoi(id: id)
