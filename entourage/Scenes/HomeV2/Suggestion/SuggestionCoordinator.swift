@@ -35,6 +35,8 @@ final class SuggestionCoordinator {
     private var loggedAccessIds = Set<String>()
     private var hasLoggedExplorerView = false
     private var isFetching = false
+    /// Un rappel du moteur est demandé pendant un appel en cours : il part dès que celui-ci répond.
+    private var refetchAfterCurrentFetch = false
     /// Suggestion retirée par « Plus tard », en attendant la fin du message « Annuler ».
     private var pendingLater: SuggestionCard?
 
@@ -75,6 +77,20 @@ final class SuggestionCoordinator {
         }
     }
 
+    /// Le backend a acté le masquage du parcours de bienvenue. Le moteur ne sert pas de card tant que le parcours
+    /// n'est pas retiré côté backend : l'appel lancé au masquage (avant sa réponse) n'a renvoyé que l'Explorer.
+    /// On rappelle, après l'appel en cours s'il y en a un, comme Android.
+    func journeyRemovedOnServer() {
+        guard !isSuppressed else { return }
+        started = true
+        needsRefresh = false
+        if isFetching {
+            refetchAfterCurrentFetch = true
+        } else {
+            refresh()
+        }
+    }
+
     /// Chargement depuis le moteur. Garde la dernière suggestion affichée pendant le rafraîchissement,
     /// pour ne pas faire clignoter la zone.
     func refresh() {
@@ -84,6 +100,12 @@ final class SuggestionCoordinator {
         provider.fetch { [weak self] result in
             guard let self = self else { return }
             self.isFetching = false
+            // Réponse dépassée (servie avant que le backend acte le masquage du parcours) : on rappelle sans l'afficher.
+            if self.refetchAfterCurrentFetch {
+                self.refetchAfterCurrentFetch = false
+                self.refresh()
+                return
+            }
             switch result {
             case .success(let payload):
                 self.state = payload.isEmpty ? .empty : .loaded(payload)

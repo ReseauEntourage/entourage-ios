@@ -829,8 +829,10 @@ extension HomeMainViewController: UITableViewDelegate, UITableViewDataSource {
             guard let self = self else { return }
             if error != nil {
                 self.hideWelcomeJourneyLocally(skipping: pending)
-            } else if let journey = journey {
-                self.userHome.onboardingJourney = journey
+            } else {
+                if let journey = journey { self.userHome.onboardingJourney = journey }
+                // Le moteur ne sert la card qu'une fois le parcours retiré côté backend : on le rappelle maintenant.
+                self.suggestionCoordinator.journeyRemovedOnServer()
             }
         }
     }

@@ -817,6 +817,33 @@ final class NextStepSuggestionTests: XCTestCase {
         XCTAssertEqual(provider.fetchCount, 1)
     }
 
+    /// Moteur dont chaque `GET current` attend qu'on lui donne sa réponse.
+    private final class DeferredProvider: SuggestionProviding {
+        var pending = [(Swift.Result<SuggestionPayload, Error>) -> Void]()
+        func fetch(completion: @escaping (Swift.Result<SuggestionPayload, Error>) -> Void) { pending.append(completion) }
+        func dismiss(_ card: SuggestionCard, completion: @escaping (Swift.Result<SuggestionCard?, Error>) -> Void) {
+            completion(.success(nil))
+        }
+        func record(_ interaction: NextStepInteraction) {}
+    }
+
+    /// « Masquer le parcours » : la card devient visible et le moteur est appelé tout de suite, avant que le backend
+    /// ait acté le masquage (il ne sert alors que l'Explorer). Quand il l'a acté, le moteur est rappelé et le hero
+    /// s'affiche, sans quitter la home.
+    func testHeroShowsOnceTheBackendHasRemovedTheHiddenWelcomeJourney() throws {
+        let provider = DeferredProvider()
+        let coordinator = SuggestionCoordinator(provider: provider, presentSnackbar: { _, _, _, _ in }, navigator: { _ in },
+                                                startsSuppressed: true)
+        coordinator.setSuppressed(false)       // parcours masqué dans l'app
+        XCTAssertEqual(provider.pending.count, 1)
+        coordinator.journeyRemovedOnServer()   // le backend répond au masquage pendant l'appel en cours
+        XCTAssertEqual(provider.pending.count, 1)
+        provider.pending[0](.success(SuggestionPayload(hero: nil, explorer: [])))
+        XCTAssertEqual(provider.pending.count, 2)   // réponse dépassée : rappel du moteur
+        provider.pending[1](.success(SuggestionPayload(hero: hero(1), explorer: [])))
+        XCTAssertNotNil(coordinator.payload?.hero)
+    }
+
     // MARK: - Événements Firebase « Prochain Pas » (EN-9892)
 
     private typealias LoggedEvent = (name: String, parameters: [String: Any])
