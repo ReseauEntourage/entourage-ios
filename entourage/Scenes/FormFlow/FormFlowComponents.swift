@@ -276,20 +276,13 @@ struct FormFlowTextArea: View {
     var body: some View {
         VStack(alignment: .trailing, spacing: 6) {
             FormFlowInputBox(hasError: hasError, isFocused: isFocused, padded: false, minHeight: 112) {
-                ZStack(alignment: .topLeading) {
-                    FormFlowTextViewRepresentable(text: $text, maxLength: maxLength, identifier: identifier, onFocusChange: { isFocused = $0 })
-                        .frame(height: 112)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                    if text.isEmpty {
-                        Text(placeholder)
-                            .font(FormFlowStyle.regular(15.5))
-                            .foregroundColor(FormFlowStyle.ink3)
-                            .padding(.horizontal, 15)
-                            .padding(.vertical, 14)
-                            .allowsHitTesting(false)
-                    }
-                }
+                // Le texte d'exemple est dessiné DANS le UITextView (UILabel, cf. FormFlowTextViewRepresentable) :
+                // posé en SwiftUI par-dessus, même avec allowsHitTesting(false), il empêchait un toucher à cet
+                // endroit de donner le focus au champ (clavier absent quand on touche le texte d'exemple).
+                FormFlowTextViewRepresentable(text: $text, placeholder: placeholder, maxLength: maxLength, identifier: identifier, onFocusChange: { isFocused = $0 })
+                    .frame(height: 112)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
             }
             Text("\(text.count) / \(maxLength)")
                 .font(FormFlowStyle.regular(11))
@@ -300,6 +293,7 @@ struct FormFlowTextArea: View {
 
 private struct FormFlowTextViewRepresentable: UIViewRepresentable {
     @Binding var text: String
+    let placeholder: String
     let maxLength: Int
     var identifier: String? = nil
     let onFocusChange: (Bool) -> Void
@@ -317,6 +311,27 @@ private struct FormFlowTextViewRepresentable: UIViewRepresentable {
         textView.autocapitalizationType = .sentences
         textView.accessibilityIdentifier = identifier
         textView.inputAccessoryView = FormFlowStyle.makeKeyboardDoneToolbar(target: context.coordinator, action: #selector(Coordinator.dismissKeyboard))
+        textView.accessibilityHint = placeholder
+
+        // Texte d'exemple : sous-vue du UITextView, sans interaction (un UILabel ne capte pas les touchers),
+        // aligné sur le début du texte saisi (lineFragmentPadding 5, textContainerInset.top 8).
+        let placeholderLabel = UILabel()
+        placeholderLabel.text = placeholder
+        placeholderLabel.font = ApplicationTheme.getFontNunitoRegular(size: 15.5)
+        placeholderLabel.textColor = FormFlowStyle.uiInk3
+        placeholderLabel.numberOfLines = 0
+        placeholderLabel.isUserInteractionEnabled = false
+        placeholderLabel.isAccessibilityElement = false
+        placeholderLabel.translatesAutoresizingMaskIntoConstraints = false
+        textView.addSubview(placeholderLabel)
+        NSLayoutConstraint.activate([
+            placeholderLabel.leadingAnchor.constraint(equalTo: textView.frameLayoutGuide.leadingAnchor, constant: 5),
+            placeholderLabel.trailingAnchor.constraint(lessThanOrEqualTo: textView.frameLayoutGuide.trailingAnchor, constant: -5),
+            placeholderLabel.topAnchor.constraint(equalTo: textView.frameLayoutGuide.topAnchor, constant: 8)
+        ])
+        placeholderLabel.isHidden = !text.isEmpty
+        context.coordinator.placeholderLabel = placeholderLabel
+
         context.coordinator.textView = textView
         return textView
     }
@@ -326,17 +341,21 @@ private struct FormFlowTextViewRepresentable: UIViewRepresentable {
         if uiView.text != text {
             uiView.text = text
         }
+        context.coordinator.placeholderLabel?.text = placeholder
+        context.coordinator.placeholderLabel?.isHidden = !text.isEmpty
     }
 
     final class Coordinator: NSObject, UITextViewDelegate {
         var parent: FormFlowTextViewRepresentable
         weak var textView: UITextView?
+        weak var placeholderLabel: UILabel?
         init(_ parent: FormFlowTextViewRepresentable) { self.parent = parent }
 
         @objc func dismissKeyboard() { textView?.resignFirstResponder() }
 
         func textViewDidChange(_ textView: UITextView) {
             parent.text = textView.text
+            placeholderLabel?.isHidden = !textView.text.isEmpty
         }
 
         func textViewDidBeginEditing(_ textView: UITextView) { parent.onFocusChange(true) }

@@ -37,10 +37,10 @@ final class CreationScenariosUITests: UITestCase {
 
     /// Touche le champ et attend qu'il ait le focus clavier avant de taper.
     ///
-    /// Zone de texte multiligne (`FormFlowTextArea`) : le texte d'exemple est un `Text` SwiftUI posé par-dessus le
-    /// `UITextView` ; quand il couvre le centre de la zone (texte d'exemple sur 3 lignes, ex. « demande »), le toucher
-    /// au centre ne donne pas le focus. On referme d'abord le clavier du champ précédent (sa barre « Valider » recouvre
-    /// le bas de la zone), puis on touche le bas de la zone, sous le texte d'exemple.
+    /// Zone de texte multiligne (`FormFlowTextArea`) : on touche volontairement le texte d'exemple (haut de la zone).
+    /// Non-régression : quand il était un `Text` SwiftUI posé par-dessus le `UITextView`, ce toucher ne donnait pas
+    /// le focus ; il est maintenant dessiné dans le `UITextView`. On referme d'abord le clavier du champ précédent
+    /// (sa barre « Valider » recouvre le bas de la zone).
     private func type(_ text: String, into identifier: String, file: StaticString = #filePath, line: UInt = #line) {
         let field = element(identifier)
         XCTAssertTrue(field.waitForExistence(timeout: 10), "\(identifier) introuvable", file: file, line: line)
@@ -50,7 +50,7 @@ final class CreationScenariosUITests: UITestCase {
         for _ in 0..<3 where !focused {
             wait(field, until: "hittable == true", timeout: 2)
             if isTextArea {
-                field.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()
+                field.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.2)).tap()
             } else {
                 field.tap()
             }
