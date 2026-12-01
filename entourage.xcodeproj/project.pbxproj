@@ -4073,7 +4073,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 15.4.buildNumberNotSet;
+				MARKETING_VERSION = 15.5.buildNumberNotSet;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
@@ -4186,7 +4186,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 15.4.buildNumberNotSet;
+				MARKETING_VERSION = 15.5.buildNumberNotSet;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
@@ -4305,7 +4305,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 15.4.buildNumberNotSet;
+				MARKETING_VERSION = 15.5.buildNumberNotSet;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
