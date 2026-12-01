@@ -98,7 +98,8 @@ struct AuthService: ParsingDataCodable {
     //MARK: - Login -
     static func postLogin(phone:String,password:String, completion: @escaping (_ user:User?, _ error:EntourageNetworkError?,_ isFirstLogin:Bool) -> Void) {
         
-        let parameters = ["user" : ["phone": phone , "sms_code": password]]
+        // Code et numéro tapés au clavier arabe : convertis en 0-9, sinon le serveur les refuse.
+        let parameters = ["user" : ["phone": phone.asciiDigits , "sms_code": password.asciiDigits]]
         let bodyData = try! JSONSerialization.data(withJSONObject: parameters, options: [])
         
         Logger.print("Datas passed \(parameters)")

@@ -129,7 +129,7 @@ struct UserService {
         }
         let endpoint = String.init(format: kAPIUpdateUser, token)
         
-        let parameters = ["user" : ["sms_code":pwd]]
+        let parameters = ["user" : ["sms_code":pwd.asciiDigits]]
         let bodyData = try! JSONSerialization.data(withJSONObject: parameters, options: [])
         
         Logger.print("Datas passed update user pwd \(parameters)")

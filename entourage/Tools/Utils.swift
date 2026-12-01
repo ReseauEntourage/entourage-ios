@@ -99,7 +99,9 @@ import UIKit
     }
     
     static func validatePhoneFormat(countryCode:String?, phone:String) -> String {
-        var correctPhone = phone.trimmingCharacters(in: .whitespaces)
+        // Chiffres saisis au clavier arabe (٠٦…) : convertis en 0-9, sinon le 0 initial n'est pas reconnu
+        // et le serveur refuse le numéro (INVALID_PHONE_FORMAT). Sert à l'inscription et à la connexion.
+        var correctPhone = phone.trimmingCharacters(in: .whitespaces).asciiDigits
         
         if correctPhone.starts(with: "0") {
             //correctPhone.remove(at: .init(encodedOffset: 0))
@@ -407,5 +409,19 @@ class ImageLoaderSwift {
             self.cache.setObject(data, forKey: url.absoluteString as NSString)
             DispatchQueue.main.async { completionHandler(UIImage(data: data as Data)) }
         }
+    }
+}
+
+extension String {
+    /// Remplace tout chiffre Unicode (arabe-indien ٠-٩, persan ۰-۹, etc.) par son équivalent 0-9.
+    /// Un téléphone réglé en arabe saisit ces chiffres : le serveur ne les accepte pas.
+    var asciiDigits: String {
+        String(String.UnicodeScalarView(unicodeScalars.map { scalar in
+            if scalar.properties.numericType == .decimal, let value = scalar.properties.numericValue,
+               value >= 0, value <= 9, let ascii = Unicode.Scalar(48 + Int(value)) {
+                return ascii
+            }
+            return scalar
+        }))
     }
 }
