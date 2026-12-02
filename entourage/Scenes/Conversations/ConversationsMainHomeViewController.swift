@@ -592,6 +592,9 @@ extension ConversationsMainHomeViewController: UITableViewDataSource, UITableVie
     }
 
     func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
+        // UIKit peut interroger une ligne alors qu'un rechargement a déjà réduit dataSource
+        // (crash EXC_BREAKPOINT « index out of range »).
+        guard indexPath.row < dataSource.count else { return 0 }
         switch dataSource[indexPath.row] {
         case .bonnesOndesCard, .sectionLabel:
             return UITableView.automaticDimension
@@ -601,6 +604,7 @@ extension ConversationsMainHomeViewController: UITableViewDataSource, UITableVie
     }
 
     func tableView(_ tableView: UITableView, estimatedHeightForRowAt indexPath: IndexPath) -> CGFloat {
+        guard indexPath.row < dataSource.count else { return 0 }
         switch dataSource[indexPath.row] {
         case .bonnesOndesCard:
             return 160
