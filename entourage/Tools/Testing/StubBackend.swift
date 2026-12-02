@@ -14,6 +14,8 @@ final class StubBackend {
         /// Chemin sans le préfixe `/api/v1/` ni le query string (ex. `users/onboarding_step_skipped`).
         let path: String
         let body: [String: Any]
+        /// Query string brute (ex. `period=future&interest_list=sport`), sans le token.
+        var query: String = ""
 
         var signature: String { "\(method) \(path)" }
     }
@@ -42,6 +44,9 @@ final class StubBackend {
     var failsJourneyHidden = false
     private var storedJourneyHidden = false
 
+    /// Événements renvoyés par `GET outings` (liste découverte, écran de fin d'onboarding) : `UITEST_OUTINGS`.
+    var outingsScenario: OutingsScenario = .none
+
     /// Scénario du moteur « Votre prochain pas » (`UITEST_SUGGESTIONS`, voir `NextStepScenario`).
     /// Sans scénario (`none`, défaut), le moteur ne propose rien.
     var nextStepScenario: NextStepScenario = .none
@@ -62,6 +67,7 @@ final class StubBackend {
         nextCreatedId = 9000
         storedCreated = [:]
         ignoredNextStepIds = []
+        outingsScenario = .none
         if let url = requestLogURL {
             try? Data().write(to: url)
         }
@@ -152,7 +158,7 @@ final class StubBackend {
         let method = request.httpMethod ?? "GET"
         let path = Self.normalizedPath(of: request.url)
         let body = Self.readBody(of: request)
-        record(RecordedRequest(method: method, path: path, body: body))
+        record(RecordedRequest(method: method, path: path, body: body, query: Self.queryWithoutToken(of: request.url)))
 
         // Détail utilisateur : on renvoie l'utilisateur courant (encodé avec le même Codable que l'app),
         // sinon l'app considère la session invalide et déconnecte.
@@ -197,6 +203,9 @@ final class StubBackend {
 
         case ("GET", "outings/firsts_steps"), ("GET", "outings/webinar"), ("GET", "outings/papotages"):
             return (200, Self.json(["outings": [Any]()]))
+
+        case ("GET", "outings"):
+            return (200, Self.json(["outings": outings(for: request)]))
 
 
         // --- Moteur « Votre prochain pas » (EN-9473)
@@ -313,6 +322,35 @@ final class StubBackend {
     }
 
 
+    // MARK: - Liste d'événements (écran de fin d'onboarding)
+
+    /// Trois événements (deux en présentiel, un en ligne) sur la page 1 uniquement. Avec `zone_only`, ils ne sortent
+    /// que si la requête ne filtre pas par centres d'intérêt (`interest_list`).
+    private func outings(for request: URLRequest) -> [[String: Any]] {
+        let items = request.url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false) }?.queryItems ?? []
+        let page = items.first { $0.name == "page" }?.value.flatMap(Int.init) ?? 1
+        let filtered = !(items.first { $0.name == "interest_list" }?.value ?? "").isEmpty
+        guard page == 1 else { return [] }
+        switch outingsScenario {
+        case .none: return []
+        case .zoneOnly where filtered: return []
+        case .interests, .zoneOnly: return Self.fakeOutings
+        }
+    }
+
+    static let fakeOutings: [[String: Any]] = [
+        (801, "Café partagé du 11e", false, "2026-12-05T14:00:00.000+0000"),
+        (802, "Atelier cuisine en ligne", true, "2026-12-06T18:30:00.000+0000"),
+        (803, "Balade au parc", false, "2026-12-07T10:00:00.000+0000")
+    ].map { (id, title, online, start) -> [String: Any] in
+        ["id": id, "uuid": "uitest-outing-\(id)", "uuid_v2": "uitest-outing-\(id)", "status": "open",
+         "title": title, "online": online, "metadata": ["starts_at": start]]
+    }
+
+    private static func queryWithoutToken(of url: URL?) -> String {
+        (url?.query ?? "").split(separator: "&").filter { !$0.hasPrefix("token=") }.joined(separator: "&")
+    }
+
     // MARK: - Moteur « Votre prochain pas »
 
     /// Les deux prochains pas successifs du faux moteur : l'identifiant est celui du `next_step`, la cible celui de l'objet.
@@ -427,7 +465,7 @@ final class StubBackend {
         lock.unlock()
 
         guard let url = url else { return }
-        let line: [String: Any] = ["method": request.method, "path": request.path, "body": request.body]
+        let line: [String: Any] = ["method": request.method, "path": request.path, "body": request.body, "query": request.query]
         guard var data = try? JSONSerialization.data(withJSONObject: line, options: [.sortedKeys]) else { return }
         data.append(0x0A)
         if let handle = try? FileHandle(forWritingTo: url) {
@@ -482,6 +520,16 @@ enum NextStepScenario: String {
     case ignoreWithoutNext = "ignore_without_next"
 
     var ignoreReturnsNext: Bool { self == .full }
+}
+
+/// Réponses de `GET outings` (`UITEST_OUTINGS`).
+enum OutingsScenario: String {
+    /// Aucun événement dans la zone.
+    case none
+    /// Des événements, avec ou sans filtre d'intérêts.
+    case interests
+    /// Des événements seulement sans filtre d'intérêts (les centres d'intérêt choisis ne donnent rien).
+    case zoneOnly = "zone_only"
 }
 
 /// `URLProtocol` qui redirige tout vers `StubBackend`. À installer via `NetworkManager.setProtocolClasses`.

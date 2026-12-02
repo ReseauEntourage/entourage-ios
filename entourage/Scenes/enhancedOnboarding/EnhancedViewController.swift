@@ -335,6 +335,8 @@ class EnhancedViewController: UIViewController, UIImagePickerControllerDelegate,
                             self.dismiss(animated: true)
                         } else {
                             OnboardingEndChoicesManager.shared.updateChoices(interests: interests, concerns: concerns, involvements: involvements)
+                            // Le filtre d'intérêts sert à l'écran de fin (cards) puis à l'onglet Événements, comme sur Android.
+                            config.numberOfFilterForEvent = Set(interests)
                             self.presentViewControllerWithAnimation(identifier: "enhancedOnboardingEnd")
                         }
                     }

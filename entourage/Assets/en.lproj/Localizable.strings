@@ -1752,9 +1752,9 @@ Choose a topic to get started.";
 "onboarding_experience_resource_content" = "We’re offering a quick challenge to clear up some common misconceptions about people facing hardship.";
 "onboarding_experience_resource_button" = "Start the quiz";
 
-"onboarding_experience_event_title" = "Your personalized experience is ready!";
-"onboarding_experience_event_content" = "We’ve selected events that match the criteria you provided us.";
-"onboarding_experience_event_button" = "See events";
+"onboarding_experience_event_title" = "Friendly activities are waiting for you!";
+"onboarding_experience_event_content" = "To build real friendships, as equals. Simple moments, in person or online.";
+"onboarding_experience_event_button" = "See all events";
 
 "onboarding_no_event_title" = "No events near you? Create your own!";
 "onboarding_no_event_content" = "No events are planned near you at the moment, but you can suggest a gathering and invite your neighbors to join.";
@@ -2506,3 +2506,7 @@ Choose a topic to get started.";
 /* Listes de bienvenue vides (événements, groupes thématiques) */
 "no_events_found" = "No events at the moment.";
 "no_groups_found" = "No groups at the moment.";
+
+/* Onboarding end screen - outings (EN-9894) */
+"onboarding_outings_end_badge" = "Among members · As equals";
+"onboarding_outings_end_online_tag" = "Online";

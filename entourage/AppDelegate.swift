@@ -80,6 +80,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         }
         else {
             AppState.checkNotifcationsAndGoMainScreen()
+            #if DEBUG
+            if let onboarding = UITestBootstrap.onboardingRootViewController() {
+                window?.rootViewController = onboarding
+                window?.makeKeyAndVisible()
+            }
+            #endif
         }
         incrementConnectionCount()
         return true

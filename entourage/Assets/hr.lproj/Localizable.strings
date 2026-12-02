@@ -1703,3 +1703,10 @@ Odaberite temu za početak.";
 /* Listes de bienvenue vides (événements, groupes thématiques) */
 "no_events_found" = "Trenutno nema događaja.";
 "no_groups_found" = "Trenutno nema grupa.";
+
+/* Onboarding end screen - outings (EN-9894) */
+"onboarding_experience_event_title" = "Des activités conviviales vous attendent !";
+"onboarding_experience_event_content" = "Pour créer de vrais liens d'amitié, d'égal à égal. Des moments simples, en présentiel ou en ligne.";
+"onboarding_experience_event_button" = "Voir tous les événements";
+"onboarding_outings_end_badge" = "Entre membres · D'égal à égal";
+"onboarding_outings_end_online_tag" = "En ligne";

@@ -1,5 +1,6 @@
 #if DEBUG
 import Foundation
+import UIKit
 import SimpleKeychain
 import FirebaseCore
 #if canImport(FirebaseInAppMessaging)
@@ -22,6 +23,16 @@ enum UITestBootstrap {
     static let accountAgeDaysEnvKey = "UITEST_ACCOUNT_AGE_DAYS"
     /// Retarde la réponse du skip de N millisecondes (serveur lent).
     static let skipDelayMsEnvKey = "UITEST_SKIP_DELAY_MS"
+
+    /// Événements de `GET outings` : `none` (défaut), `interests` ou `zone_only` (voir `OutingsScenario`).
+    static let outingsEnvKey = "UITEST_OUTINGS"
+    /// Démarre directement dans l'onboarding amélioré : `intro` (écran d'accueil) ou `end` (écran de fin).
+    static let onboardingEnvKey = "UITEST_ONBOARDING"
+    /// Profil de l'inscrit : `riverain` (défaut), `precaire` (`preference == "contribution"`), `isolated` (goal ask_for_help).
+    static let onboardingProfileEnvKey = "UITEST_ONBOARDING_PROFILE"
+    /// Pour `end` : involvements choisis (séparés par des virgules) et centres d'intérêt de l'inscrit.
+    static let onboardingInvolvementsEnvKey = "UITEST_ONBOARDING_INVOLVEMENTS"
+    static let onboardingInterestsEnvKey = "UITEST_ONBOARDING_INTERESTS"
 
     /// Active le vrai fournisseur « Votre prochain pas » (sinon aucune suggestion) ; le scénario du faux moteur
     /// est lu dans `UITEST_SUGGESTIONS` (`NextStepScenario`, `full` par défaut).
@@ -63,6 +74,7 @@ enum UITestBootstrap {
         StubBackend.shared.skipResponseDelay = (Double(env[skipDelayMsEnvKey] ?? "") ?? 0) / 1000
         StubBackend.shared.nextStepScenario = usesSuggestionEngine
             ? (NextStepScenario(rawValue: env[suggestionsScenarioEnvKey] ?? "") ?? .full) : .none
+        StubBackend.shared.outingsScenario = OutingsScenario(rawValue: env[outingsEnvKey] ?? "") ?? .none
         NetworkManager.sharedInstance.setProtocolClasses([StubURLProtocol.self])
 
         // Faux utilisateur connecté + état propre du parcours de bienvenue.
@@ -71,6 +83,8 @@ enum UITestBootstrap {
         user.uuid = "uitest-uuid" // requis par la chaîne de chargement de l'accueil (getMyGroups…)
         user.token = "uitest-token"
         user.firebaseProperties = [:]
+        let onboardingProfile = env[onboardingEnvKey] == nil ? nil : (env[onboardingProfileEnvKey] ?? "riverain")
+        if onboardingProfile == "isolated" { user.goal = "ask_for_help" }
 
         // `created_at` est une propriété privée du modèle : on passe par un aller-retour JSON
         // (à partir d'un utilisateur complet, le décodage exigeant toutes les clés non optionnelles).
@@ -100,6 +114,28 @@ enum UITestBootstrap {
         WelcomeJourneyHiddenFlag.clear(userId: user.uuid)
         UserDefaults.standard.removeObject(forKey: "hasShownWelcomeCelebration")
         UserDefaults.standard.removeObject(forKey: "hasShownWelcomeNationalGroupSnackbar")
+
+        if let profile = onboardingProfile { prepareOnboarding(profile: profile, env: env) }
+    }
+
+    private static func prepareOnboarding(profile: String, env: [String: String]) {
+        let config = EnhancedOnboardingConfiguration.shared
+        config.preference = profile == "precaire" ? "contribution" : ""
+        config.numberOfFilterForEvent = []
+        if env[onboardingEnvKey] == "end" {
+            let list = { (key: String) in (env[key] ?? "").split(separator: ",").map(String.init) }
+            OnboardingEndChoicesManager.shared.updateChoices(interests: list(onboardingInterestsEnvKey), concerns: nil,
+                                                             involvements: list(onboardingInvolvementsEnvKey))
+            config.numberOfFilterForEvent = Set(list(onboardingInterestsEnvKey))
+        }
+    }
+
+    /// Écran affiché à la place de l'accueil quand `UITEST_ONBOARDING` est renseigné (à poser comme racine de la fenêtre).
+    static func onboardingRootViewController() -> UIViewController? {
+        guard isActive, let start = ProcessInfo.processInfo.environment[onboardingEnvKey] else { return nil }
+        let storyboard = UIStoryboard(name: "EnhancedOnboarding", bundle: nil)
+        let identifier = start == "end" ? "enhancedOnboardingEnd" : "enhancedOnboardingIntro"
+        return storyboard.instantiateViewController(withIdentifier: identifier)
     }
 }
 #endif

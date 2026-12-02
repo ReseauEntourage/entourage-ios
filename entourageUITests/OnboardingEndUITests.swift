@@ -1,0 +1,141 @@
+import XCTest
+
+/// Écran de fin de l'onboarding amélioré sur le `StubBackend` (EN-9894 écran « événements », EN-9896 priorité).
+/// L'app démarre directement sur cet écran (`UITEST_ONBOARDING=end`), avec les involvements du scénario.
+final class OnboardingEndUITests: UITestCase {
+
+    private func launchEnd(involvements: String, interests: String = "", outings: String, profile: String = "riverain") {
+        launchApp(environment: [
+            "UITEST_ONBOARDING": "end",
+            "UITEST_ONBOARDING_PROFILE": profile,
+            "UITEST_ONBOARDING_INVOLVEMENTS": involvements,
+            "UITEST_ONBOARDING_INTERESTS": interests,
+            "UITEST_OUTINGS": outings
+        ])
+    }
+
+    private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
+
+    private var eventCards: [XCUIElement] {
+        [801, 802, 803].map { element("onboarding_outings_end_event_\($0)") }
+    }
+
+    private func assertOutingsScreen(file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(app.staticTexts["Des activités conviviales vous attendent !"].waitForExistence(timeout: 15), "Titre de l'écran événements", file: file, line: line)
+        XCTAssertTrue(app.staticTexts["Pour créer de vrais liens d'amitié, d'égal à égal. Des moments simples, en présentiel ou en ligne."].exists, file: file, line: line)
+        XCTAssertTrue(element("onboarding_outings_end_badge").exists, "Badge « Entre membres · D'égal à égal »", file: file, line: line)
+        XCTAssertTrue(app.buttons["Voir tous les événements"].exists, file: file, line: line)
+        XCTAssertTrue(app.buttons["Me le rappeler plus tard"].exists, "« Plus tard » visible avec des événements", file: file, line: line)
+    }
+
+    private func getOutings() -> [UITestCase.SentRequest] { requests(matching: "GET outings") }
+
+    /// Listes « découvrir » chargées par l'onglet Événements : les `GET outings` envoyés après sa liste « mes événements ».
+    private var eventsTabOutings: [UITestCase.SentRequest] {
+        let all = sentRequests
+        guard let tab = all.firstIndex(where: { $0.signature == "GET users/me/outings" }) else { return [] }
+        return all[(tab + 1)...].filter { $0.signature == "GET outings" }
+    }
+
+    private func waitForEventsTabList() {
+        let deadline = Date().addingTimeInterval(20)
+        while eventsTabOutings.isEmpty && Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(0.3)) }
+        XCTAssertFalse(eventsTabOutings.isEmpty, "L'onglet Événements doit charger sa liste. Requêtes : \(sentRequests.map(\.signature))")
+    }
+
+    // MARK: - Écran événements
+
+    /// EN-9896 : outings + both_actions (riverain) → l'écran événements ; EN-9894 : cards, présentiel et en ligne.
+    func testOutingsAndBothActionsShowEventCards() {
+        launchEnd(involvements: "both_actions,outings", interests: "sport", outings: "interests")
+        assertOutingsScreen()
+        screenshot("Écran événements : illustration, titre et cards")
+
+        XCTAssertTrue(eventCards.allSatisfy { $0.waitForExistence(timeout: 5) }, "Une card par événement")
+        XCTAssertTrue(element("onboarding_outings_end_event_802").label.contains("En ligne"), "L'événement en ligne porte le repère « En ligne »")
+        XCTAssertFalse(element("onboarding_outings_end_event_801").label.contains("En ligne"))
+        XCTAssertFalse(app.buttons["Faire ma première action solidaire"].exists, "Pas le CTA both_actions")
+
+        // Un seul appel : les cards viennent de la liste qui sert au choix de l'écran (première page filtrée par intérêts).
+        XCTAssertEqual(getOutings().count, 1, "Requêtes envoyées : \(sentRequests.map(\.signature))")
+        XCTAssertTrue(getOutings()[0].query.contains("interest_list=sport"), getOutings()[0].query)
+    }
+
+    /// Le bouton principal ouvre l'onglet Événements, pré-filtré une seule fois par les intérêts choisis.
+    func testMainButtonOpensEventsTabFilteredOnce() {
+        launchEnd(involvements: "outings", interests: "sport,jeux", outings: "interests")
+        assertOutingsScreen()
+        step("Tap sur « Voir tous les événements »", settle: 2) { app.buttons["Voir tous les événements"].tap() }
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 20), "Retour sur l'app principale")
+
+        waitForEventsTabList()
+        for request in eventsTabOutings {
+            XCTAssertEqual(request.query.components(separatedBy: "interest_list=").count - 1, 1, "Filtre appliqué une seule fois : \(request.query)")
+            XCTAssertTrue(request.query.contains("interest_list=jeux,sport") || request.query.contains("interest_list=sport,jeux"), request.query)
+        }
+    }
+
+    func testTappingACardOpensEventsTab() {
+        launchEnd(involvements: "outings", interests: "sport", outings: "interests")
+        assertOutingsScreen()
+        XCTAssertTrue(element("onboarding_outings_end_event_801").waitForExistence(timeout: 5))
+        step("Tap sur une card", settle: 2) { element("onboarding_outings_end_event_801").tap() }
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 20), "Même action que le bouton principal")
+    }
+
+    func testLaterGoesHomeWithoutAnyCta() {
+        launchEnd(involvements: "outings", interests: "sport", outings: "interests")
+        assertOutingsScreen()
+        step("Tap sur « Me le rappeler plus tard »", settle: 2) { app.buttons["Me le rappeler plus tard"].tap() }
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 20), "Retour à l'accueil")
+        RunLoop.current.run(until: Date().addingTimeInterval(3))
+        XCTAssertTrue(eventsTabOutings.isEmpty, "L'onglet Événements ne doit pas s'ouvrir : \(sentRequests.map(\.signature))")
+    }
+
+    // MARK: - Repli et absence d'événement
+
+    /// Les intérêts ne donnent rien : on retombe sur toute la zone, et l'onglet Événements ne s'ouvre pas pré-filtré.
+    func testFallsBackToWholeZoneWhenInterestsMatchNothing() {
+        launchEnd(involvements: "outings", interests: "sport", outings: "zone_only")
+        assertOutingsScreen()
+        XCTAssertTrue(eventCards.allSatisfy { $0.waitForExistence(timeout: 5) })
+        screenshot("Repli sur toute la zone")
+        let calls = getOutings()
+        XCTAssertEqual(calls.count, 2, "Requêtes : \(calls.map(\.query))")
+        XCTAssertTrue(calls[0].query.contains("interest_list=sport"))
+        XCTAssertFalse(calls[1].query.contains("interest_list"), calls[1].query)
+
+        app.buttons["Voir tous les événements"].tap()
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 20))
+        waitForEventsTabList()
+        XCTAssertFalse(eventsTabOutings.contains { $0.query.contains("interest_list") }, "L'onglet Événements ne doit pas filtrer : \(eventsTabOutings.map(\.query))")
+    }
+
+    // MARK: - Aucun événement
+
+    func testNoEventKeepsTheCreateYourOwnScreen() {
+        launchEnd(involvements: "outings", interests: "sport", outings: "none")
+        XCTAssertTrue(app.staticTexts["Pas d’événements près de chez vous ? Créez le vôtre !"].waitForExistence(timeout: 15))
+        XCTAssertFalse(element("onboarding_outings_end_badge").exists)
+        XCTAssertTrue(eventCards.allSatisfy { !$0.exists })
+        screenshot("Aucun événement : « Créez le vôtre »")
+    }
+
+    // MARK: - Priorité et autres profils (hors périmètre inchangé)
+
+    func testBothActionsAloneKeepsTheHelpScreen() {
+        launchEnd(involvements: "both_actions", interests: "sport", outings: "interests")
+        XCTAssertTrue(app.buttons["Faire ma première action solidaire"].waitForExistence(timeout: 15))
+        XCTAssertFalse(element("onboarding_outings_end_badge").exists)
+        screenshot("both_actions seul")
+    }
+
+    /// Précaire : l'ordre historique est conservé (both_actions d'abord) et l'appel d'événements reste sauté.
+    func testPrecaireKeepsBothActionsAndSkipsTheEventsCall() {
+        launchEnd(involvements: "both_actions,outings", interests: "sport", outings: "interests", profile: "precaire")
+        XCTAssertTrue(app.buttons["Faire ma première demande"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["Me le rappeler plus tard"].exists)
+        XCTAssertTrue(getOutings().isEmpty, "Aucun appel d'événements pour un précaire : \(sentRequests.map(\.signature))")
+        screenshot("Précaire both_actions + outings")
+    }
+}

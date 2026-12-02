@@ -13,6 +13,8 @@ class UITestCase: XCTestCase {
         let method: String
         let path: String
         let body: [String: Any]
+        /// Query string sans le token (ex. `period=future&interest_list=sport`).
+        var query: String = ""
 
         var signature: String { "\(method) \(path)" }
         var description: String { "\(signature) \(body)" }
@@ -77,7 +79,7 @@ class UITestCase: XCTestCase {
     ///   - suggestions: scénario du faux moteur « Votre prochain pas » (`full`, `explorer_only`, `ignore_without_next`, `none`) ;
     ///     nil = aucune suggestion (le vrai fournisseur n'est pas activé).
     func launchApp(events: [String] = [], lastConnectionDaysAgo: Int? = nil, accountAgeDays: Int? = nil, skipDelayMs: Int? = nil,
-                   suggestions: String? = nil) {
+                   suggestions: String? = nil, environment: [String: String] = [:]) {
         app = XCUIApplication()
         app.launchArguments += ["-UITestMode", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
         app.launchEnvironment["UITEST_EVENTS"] = events.joined(separator: ",")
@@ -89,6 +91,7 @@ class UITestCase: XCTestCase {
             app.launchEnvironment["UITEST_SUGGESTIONS"] = scenario
         }
         app.launchEnvironment["UITEST_REQUEST_LOG"] = requestLogURL.path
+        environment.forEach { app.launchEnvironment[$0.key] = $0.value }
         app.launch()
     }
 
@@ -184,7 +187,7 @@ class UITestCase: XCTestCase {
                   let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let method = json["method"] as? String,
                   let path = json["path"] as? String else { return nil }
-            return SentRequest(method: method, path: path, body: json["body"] as? [String: Any] ?? [:])
+            return SentRequest(method: method, path: path, body: json["body"] as? [String: Any] ?? [:], query: json["query"] as? String ?? "")
         }
     }
 

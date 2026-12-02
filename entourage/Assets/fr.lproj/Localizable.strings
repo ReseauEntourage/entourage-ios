@@ -1761,9 +1761,9 @@ Choisissez un sujet pour démarrer.";
 "onboarding_experience_resource_content" = "On vous propose un défi rapide pour balayer les idées reçues sur les personnes en situation de précarité.";
 "onboarding_experience_resource_button" = "Démarrer le quiz";
 
-"onboarding_experience_event_title" = "Votre expérience sur-mesure est prête !";
-"onboarding_experience_event_content" = "Nous avons sélectionné des événements qui correspondent aux critères que vous nous avez indiqués.";
-"onboarding_experience_event_button" = "Voir les événements";
+"onboarding_experience_event_title" = "Des activités conviviales vous attendent !";
+"onboarding_experience_event_content" = "Pour créer de vrais liens d'amitié, d'égal à égal. Des moments simples, en présentiel ou en ligne.";
+"onboarding_experience_event_button" = "Voir tous les événements";
 
 "onboarding_no_event_title" = "Pas d’événements près de chez vous ? Créez le vôtre !";
 "onboarding_no_event_content" = "Aucun événement est prévu près de chez vous pour l’instant, mais vous pouvez proposer un moment de partage et inviter vos voisins à participer.";
@@ -2536,3 +2536,7 @@ Choisissez un sujet pour démarrer.";
 /* Listes de bienvenue vides (événements, groupes thématiques) */
 "no_events_found" = "Aucun événement pour le moment.";
 "no_groups_found" = "Aucun groupe pour le moment.";
+
+/* Onboarding end screen - outings (EN-9894) */
+"onboarding_outings_end_badge" = "Entre membres · D'égal à égal";
+"onboarding_outings_end_online_tag" = "En ligne";
