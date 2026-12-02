@@ -92,6 +92,27 @@ final class OnboardingEndUITests: UITestCase {
         XCTAssertTrue(eventsTabOutings.isEmpty, "L'onglet Événements ne doit pas s'ouvrir : \(sentRequests.map(\.signature))")
     }
 
+    // MARK: - Pagination
+
+    /// Plus de 10 événements : la première page s'affiche, les pages suivantes s'ajoutent jusqu'à une page incomplète.
+    func testEventCardsFromAllPagesAreShown() {
+        launchEnd(involvements: "outings", interests: "sport", outings: "many")
+        XCTAssertTrue(app.staticTexts["Des activités conviviales vous attendent !"].waitForExistence(timeout: 15))
+        let first = element("onboarding_outings_end_event_811")
+        let lastOfFirstPage = element("onboarding_outings_end_event_820")
+        let secondPage = [821, 822].map { element("onboarding_outings_end_event_\($0)") }
+        XCTAssertTrue(first.waitForExistence(timeout: 5), "Première card de la page 1")
+        XCTAssertTrue(lastOfFirstPage.waitForExistence(timeout: 5), "Dernière card de la page 1")
+        XCTAssertTrue(secondPage.allSatisfy { $0.waitForExistence(timeout: 10) }, "Les cards de la page 2 finissent par apparaître")
+        screenshot("Plus de 10 événements : toutes les pages")
+
+        let pages = getOutings().map(\.query)
+        XCTAssertEqual(pages.count, 2, "Deux pages demandées, pas de troisième après une page incomplète : \(pages)")
+        XCTAssertTrue(pages[0].contains("page=1"), pages[0])
+        XCTAssertTrue(pages[1].contains("page=2"), pages[1])
+        XCTAssertTrue(pages.allSatisfy { $0.contains("interest_list=sport") }, "Chaque page garde le filtre d'intérêts : \(pages)")
+    }
+
     // MARK: - Repli et absence d'événement
 
     /// Les intérêts ne donnent rien : on retombe sur toute la zone, et l'onglet Événements ne s'ouvre pas pré-filtré.
@@ -122,6 +143,16 @@ final class OnboardingEndUITests: UITestCase {
     }
 
     // MARK: - Priorité et autres profils (hors périmètre inchangé)
+
+    /// EN-9896 D5 : outings + both_actions sans aucun événement dans la zone → « Créez le vôtre », pas le CTA « coup de pouce ».
+    func testOutingsAndBothActionsWithoutEventShowsNoEventScreen() {
+        launchEnd(involvements: "both_actions,outings", interests: "sport", outings: "none")
+        XCTAssertTrue(app.staticTexts["Pas d’événements près de chez vous ? Créez le vôtre !"].waitForExistence(timeout: 15))
+        XCTAssertFalse(app.buttons["Faire ma première action solidaire"].exists, "Pas le CTA both_actions")
+        XCTAssertFalse(element("onboarding_outings_end_badge").exists)
+        XCTAssertTrue(eventCards.allSatisfy { !$0.exists })
+        screenshot("outings + both_actions sans événement")
+    }
 
     func testBothActionsAloneKeepsTheHelpScreen() {
         launchEnd(involvements: "both_actions", interests: "sport", outings: "interests")

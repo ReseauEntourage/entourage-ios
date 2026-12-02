@@ -28,7 +28,8 @@ enum UITestBootstrap {
     static let outingsEnvKey = "UITEST_OUTINGS"
     /// Démarre directement dans l'onboarding amélioré : `intro` (écran d'accueil) ou `end` (écran de fin).
     static let onboardingEnvKey = "UITEST_ONBOARDING"
-    /// Profil de l'inscrit : `riverain` (défaut), `precaire` (`preference == "contribution"`), `isolated` (goal ask_for_help).
+    /// Profil de l'inscrit : `riverain` (défaut), `precaire` (`preference == "contribution"`), `isolated` (goal ask_for_help),
+    /// `association` (parcours Association : involvements d'abord, puis intérêts, puis présentation).
     static let onboardingProfileEnvKey = "UITEST_ONBOARDING_PROFILE"
     /// Pour `end` : involvements choisis (séparés par des virgules) et centres d'intérêt de l'inscrit.
     static let onboardingInvolvementsEnvKey = "UITEST_ONBOARDING_INVOLVEMENTS"
@@ -135,7 +136,11 @@ enum UITestBootstrap {
         guard isActive, let start = ProcessInfo.processInfo.environment[onboardingEnvKey] else { return nil }
         let storyboard = UIStoryboard(name: "EnhancedOnboarding", bundle: nil)
         let identifier = start == "end" ? "enhancedOnboardingEnd" : "enhancedOnboardingIntro"
-        return storyboard.instantiateViewController(withIdentifier: identifier)
+        let controller = storyboard.instantiateViewController(withIdentifier: identifier)
+        if let intro = controller as? EnhancedOnboardingIntro {
+            intro.isAssociationGoal = ProcessInfo.processInfo.environment[onboardingProfileEnvKey] == "association"
+        }
+        return controller
     }
 }
 #endif

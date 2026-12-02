@@ -330,9 +330,16 @@ final class StubBackend {
         let items = request.url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false) }?.queryItems ?? []
         let page = items.first { $0.name == "page" }?.value.flatMap(Int.init) ?? 1
         let filtered = !(items.first { $0.name == "interest_list" }?.value ?? "").isEmpty
+        if outingsScenario == .many {
+            switch page {
+            case 1: return Self.fakeOutings(ids: 811...820)
+            case 2: return Self.fakeOutings(ids: 821...822)
+            default: return []
+            }
+        }
         guard page == 1 else { return [] }
         switch outingsScenario {
-        case .none: return []
+        case .none, .many: return []
         case .zoneOnly where filtered: return []
         case .interests, .zoneOnly: return Self.fakeOutings
         }
@@ -345,6 +352,14 @@ final class StubBackend {
     ].map { (id, title, online, start) -> [String: Any] in
         ["id": id, "uuid": "uitest-outing-\(id)", "uuid_v2": "uitest-outing-\(id)", "status": "open",
          "title": title, "online": online, "metadata": ["starts_at": start]]
+    }
+
+    /// Événements en présentiel, un par identifiant (scénario `many`).
+    static func fakeOutings(ids: ClosedRange<Int>) -> [[String: Any]] {
+        ids.map { id in
+            ["id": id, "uuid": "uitest-outing-\(id)", "uuid_v2": "uitest-outing-\(id)", "status": "open",
+             "title": "Événement \(id)", "online": false, "metadata": ["starts_at": "2026-12-08T10:00:00.000+0000"]]
+        }
     }
 
     private static func queryWithoutToken(of url: URL?) -> String {
@@ -530,6 +545,8 @@ enum OutingsScenario: String {
     case interests
     /// Des événements seulement sans filtre d'intérêts (les centres d'intérêt choisis ne donnent rien).
     case zoneOnly = "zone_only"
+    /// Plus d'une page : 10 événements sur la page 1 (811 à 820), 2 sur la page 2 (821 et 822), rien ensuite.
+    case many
 }
 
 /// `URLProtocol` qui redirige tout vers `StubBackend`. À installer via `NetworkManager.setProtocolClasses`.

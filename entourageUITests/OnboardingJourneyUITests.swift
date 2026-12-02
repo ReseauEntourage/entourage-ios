@@ -114,4 +114,34 @@ final class OnboardingJourneyUITests: UITestCase {
         expect(interestsTitle); next()
         expect(concernsPreca)
     }
+
+    /// Parcours Association : ordre historique (Involvements → Intérêts → présentation), sans étape catégories ni disponibilités.
+    func testAssociationJourneyKeepsTheHistoricalOrder() {
+        launchJourney(profile: "association")
+        step("Accueil de l'onboarding : Commencer") { app.buttons["Commencer"].tap() }
+
+        expect(involvementsTitle)
+        XCTAssertFalse(text(interestsTitle).exists, "Les involvements restent la première étape")
+        step("Involvements : relayer les événements") { choice("Relayer vos événements").tap() }
+        step("Involvements : Suivant") { next() }
+
+        expect(interestsTitle)
+        XCTAssertFalse(text(concernsRiverain).exists, "Pas d'étape catégories pour une association")
+        XCTAssertFalse(text(concernsPreca).exists)
+        step("Centres d'intérêt : Sport") { choice("Sport").tap() }
+        step("Centres d'intérêt : Suivant") { next() }
+
+        expect("Présentez votre association à la communauté")
+        XCTAssertFalse(text(availabilityTitle).exists, "Pas de disponibilités pour une association")
+        screenshot("Présentation de l'association")
+
+        let choices = savedChoices()
+        XCTAssertEqual(choices?["interests"] as? [String], ["sport"])
+        XCTAssertEqual(choices?["concerns"] as? [String], [], "Aucune catégorie n'est envoyée")
+        XCTAssertEqual(choices?["involvements"] as? [String], [], "Les choix d'une association partent en orientations")
+        XCTAssertEqual(choices?["orientations"] as? [String], ["share"])
+
+        step("Présentation : Terminer", settle: 2) { next("Terminer") }
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 20), "Retour sur l'app principale")
+    }
 }
