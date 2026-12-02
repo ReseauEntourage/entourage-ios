@@ -34,6 +34,51 @@ enum EnhancedOnboardingMode {
     case associationPresentation
 }
 
+/// Enchaînement des étapes (EN-9895). Non-association : Intérêts → Catégories → Involvements → Disponibilités → fin
+/// (un isolé n'a pas les disponibilités). Association : Involvements → Intérêts → présentation, comme avant.
+enum EnhancedOnboardingFlow {
+
+    enum Step: Equatable {
+        case show(EnhancedOnboardingMode)
+        case save
+        case saveThenShow(EnhancedOnboardingMode)
+        case validateAssociation
+    }
+
+    static func initialMode(isAssociation: Bool) -> EnhancedOnboardingMode {
+        isAssociation ? .involvement : .interest
+    }
+
+    static func next(after mode: EnhancedOnboardingMode, isAssociation: Bool, isIsolated: Bool) -> Step {
+        switch mode {
+        case .involvement:
+            if isAssociation { return .show(.interest) }
+            return isIsolated ? .save : .show(.choiceDisponibility)
+        case .interest:
+            return isAssociation ? .saveThenShow(.associationPresentation) : .show(.concern)
+        case .concern: return .show(.involvement)
+        case .choiceDisponibility: return .save
+        case .associationPresentation: return .validateAssociation
+        }
+    }
+
+    /// `nil` : retour à l'écran d'accueil de l'onboarding.
+    static func previous(before mode: EnhancedOnboardingMode, isAssociation: Bool) -> EnhancedOnboardingMode? {
+        switch mode {
+        case .involvement: return isAssociation ? nil : .concern
+        case .interest: return isAssociation ? .involvement : nil
+        case .concern: return .interest
+        case .choiceDisponibility: return .involvement
+        case .associationPresentation: return isAssociation ? .interest : .choiceDisponibility
+        }
+    }
+
+    static func isLastStep(_ mode: EnhancedOnboardingMode, isAssociation: Bool, isIsolated: Bool) -> Bool {
+        if isAssociation { return mode == .associationPresentation }
+        return mode == (isIsolated ? .involvement : .choiceDisponibility)
+    }
+}
+
 // MARK: - Main Controller
 
 class EnhancedViewController: UIViewController, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
@@ -74,6 +119,11 @@ class EnhancedViewController: UIViewController, UIImagePickerControllerDelegate,
 
     override func viewDidLoad() {
         super.viewDidLoad()
+
+        // Les entrées depuis les réglages posent leur propre `mode` (une seule étape).
+        if !EnhancedOnboardingConfiguration.shared.isInterestsFromSetting {
+            mode = EnhancedOnboardingFlow.initialMode(isAssociation: isAssociationGoal)
+        }
 
         // Enregistrement des cellules
         ui_tableview.register(UINib(nibName: "EnhancedOnboardingTitle", bundle: nil), forCellReuseIdentifier: "titleCell")
@@ -231,7 +281,8 @@ class EnhancedViewController: UIViewController, UIImagePickerControllerDelegate,
         case .concern:
             AnalyticsLoggerManager.logEvent(name: onboarding_donations_categories_view)
             tableDTO.append(.backArrow)
-            tableDTO.append(.title(title: NSLocalizedString("enhanced_onboarding_my_concerns", comment: ""), subtitle: NSLocalizedString("enhanced_onboarding_select_concerns", comment: "")))
+            let concernsTitleKey = EnhancedOnboardingConfiguration.shared.isPrecaire ? "enhanced_onboarding_concerns_title_preca" : "enhanced_onboarding_concerns_title_riverain"
+            tableDTO.append(.title(title: NSLocalizedString(concernsTitleKey, comment: ""), subtitle: NSLocalizedString("enhanced_onboarding_select_concerns", comment: "")))
             concernChoices.forEach { tableDTO.append(.fullSizeCell(choice: $0, isSelected: selectedIds.contains($0.id))) }
 
         case .choiceDisponibility:
@@ -270,14 +321,7 @@ class EnhancedViewController: UIViewController, UIImagePickerControllerDelegate,
             return // Already handled in configureForMainFilter (only validate)
         }
 
-        let isLastStep: Bool
-        if isAssociationGoal {
-            isLastStep = (self.mode == .associationPresentation)
-        } else if isIsolatedUser {
-            isLastStep = (self.mode == .concern)
-        } else {
-            isLastStep = (self.mode == .choiceDisponibility)
-        }
+        let isLastStep = EnhancedOnboardingFlow.isLastStep(mode, isAssociation: isAssociationGoal, isIsolated: isIsolatedUser)
 
         if isLastStep {
             buttonView.ui_btn_next.setTitle("action_create_close_button".localized, for: .normal)
@@ -414,13 +458,11 @@ extension EnhancedViewController: UITableViewDelegate, UITableViewDataSource {
             if EnhancedOnboardingConfiguration.shared.isInterestsFromSetting {
                 self.dismiss(animated: true) { EnhancedOnboardingConfiguration.shared.isInterestsFromSetting = false }
             } else {
-                switch mode {
-                case .involvement: presentViewControllerWithAnimation(identifier: "enhancedOnboardingIntro"); return
-                case .interest: mode = .involvement
-                case .concern: mode = .interest
-                case .choiceDisponibility: mode = .concern
-                case .associationPresentation: mode = isAssociationGoal ? .interest : .choiceDisponibility
+                guard let previous = EnhancedOnboardingFlow.previous(before: mode, isAssociation: isAssociationGoal) else {
+                    presentViewControllerWithAnimation(identifier: "enhancedOnboardingIntro")
+                    return
                 }
+                mode = previous
                 self.loadDTO()
             }
         default: break
@@ -440,33 +482,19 @@ extension EnhancedViewController: EnhancedOnboardingButtonDelegate {
         hasChangedMod = true
         if EnhancedOnboardingConfiguration.shared.isInterestsFromSetting { self.updateUserChoices(); return }
 
-        switch mode {
-        case .involvement:
-            mode = .interest
-
-        case .interest:
-            if isAssociationGoal {
-                updateUserChoices(shouldQuit: false) {
-                    self.mode = .associationPresentation
-                    self.loadDTO()
-                }
-                return
-            } else {
-                mode = .concern
-            }
-
-        case .concern:
-            if isIsolatedUser {
-                self.updateUserChoices()
-                return
-            }
-            mode = .choiceDisponibility
-
-        case .choiceDisponibility:
+        switch EnhancedOnboardingFlow.next(after: mode, isAssociation: isAssociationGoal, isIsolated: isIsolatedUser) {
+        case .show(let next):
+            mode = next
+        case .save:
             self.updateUserChoices()
             return
-
-        case .associationPresentation:
+        case .saveThenShow(let next):
+            updateUserChoices(shouldQuit: false) {
+                self.mode = next
+                self.loadDTO()
+            }
+            return
+        case .validateAssociation:
             handleAssociationValidation()
             return
         }
@@ -591,5 +619,9 @@ class EnhancedOnboardingConfiguration {
     var numberOfFilterForEvent = Set<String>()
     var preference: String = ""
     var shouldNotDisplayCampain = false
+    /// Profil « précaire » : préférence « contribution » (être entouré) ou personne isolée (goal `ask_for_help`).
+    var isPrecaire: Bool {
+        preference == "contribution" || UserDefaults.currentUser?.goal == "ask_for_help"
+    }
     private init() {}
 }

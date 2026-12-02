@@ -1708,7 +1708,7 @@ Choose a topic to get started.";
 "enhanced_onboarding_my_interests" = "My interests";
 "enhanced_onboarding_find_activities" = "To help you find activities that suit you, tell us what interests you.";
 "enhanced_onboarding_my_concerns" = "My help categories";
-"enhanced_onboarding_select_concerns" = "Select the help categories you want to prioritize.";
+"enhanced_onboarding_select_concerns" = "Choose the types of mutual aid that suit you.";
 "enhanced_onboarding_how_to_act" = "How do you want to act within the Entourage community?";
 "enhanced_onboarding_multiple_options" = "(Yes, you can choose multiple options!)";
 
@@ -2510,3 +2510,7 @@ Choose a topic to get started.";
 /* Onboarding end screen - outings (EN-9894) */
 "onboarding_outings_end_badge" = "Among members · As equals";
 "onboarding_outings_end_online_tag" = "Online";
+
+/* Onboarding concerns step wording (EN-9895) */
+"enhanced_onboarding_concerns_title_riverain" = "How would you like to help?";
+"enhanced_onboarding_concerns_title_preca" = "What kind of mutual aid are you interested in?";

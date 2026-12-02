@@ -1711,7 +1711,7 @@ Choisissez un sujet pour démarrer.";
 "enhanced_onboarding_my_interests" = "Mes centres d’intérêt";
 "enhanced_onboarding_find_activities" = "Pour vous aider à trouver des activités qui vous correspondent, dites-nous ce qui vous intéresse.";
 "enhanced_onboarding_my_concerns" = "Mes catégories d’entraide";
-"enhanced_onboarding_select_concerns" = "Sélectionnez les catégories d'entraide que vous souhaitez voir en priorité.";
+"enhanced_onboarding_select_concerns" = "Choisissez les types d'entraide qui vous correspondent.";
 "enhanced_onboarding_how_to_act" = "Comment souhaitez-vous agir au sein de la communauté Entourage ?";
 "enhanced_onboarding_multiple_options" = "(Eh oui, vous avez le droit de choisir plusieurs options !)";
 
@@ -2540,3 +2540,7 @@ Choisissez un sujet pour démarrer.";
 /* Onboarding end screen - outings (EN-9894) */
 "onboarding_outings_end_badge" = "Entre membres · D'égal à égal";
 "onboarding_outings_end_online_tag" = "En ligne";
+
+/* Onboarding concerns step wording (EN-9895) */
+"enhanced_onboarding_concerns_title_riverain" = "Comment souhaitez-vous aider ?";
+"enhanced_onboarding_concerns_title_preca" = "Quel type d'entraide vous intéresse ?";

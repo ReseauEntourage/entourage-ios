@@ -2026,3 +2026,7 @@ Il semble qu'elle n'ait pas sa place sur le réseau,\nmais vous pouvez toujours 
 "onboarding_experience_event_button" = "Voir tous les événements";
 "onboarding_outings_end_badge" = "Entre membres · D'égal à égal";
 "onboarding_outings_end_online_tag" = "En ligne";
+
+/* Onboarding concerns step wording (EN-9895) */
+"enhanced_onboarding_concerns_title_riverain" = "Comment souhaitez-vous aider ?";
+"enhanced_onboarding_concerns_title_preca" = "Quel type d'entraide vous intéresse ?";
