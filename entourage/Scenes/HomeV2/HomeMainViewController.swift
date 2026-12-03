@@ -264,6 +264,9 @@ class HomeMainViewController: UIViewController, UIPopoverPresentationControllerD
                         }
                     }
                 } else if _category.contains("event") {
+                    // « Voir tous les événements » : la liste complète, sans filtre d'intérêts ni bulle « filtres appliqués »
+                    // (EventListMainV2ViewController ne préfiltre que si la catégorie vaut encore « event »).
+                    OnboardingEndChoicesManager.shared.categoryForButton = ""
                     DeepLinkManager.showOutingListUniversalLink()
                 } else if _category.contains("resources") {
                     OnboardingEndChoicesManager.shared.categoryForButton = ""

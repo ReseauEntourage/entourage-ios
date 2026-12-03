@@ -61,18 +61,15 @@ final class OnboardingEndUITests: UITestCase {
         XCTAssertTrue(getOutings()[0].query.contains("interest_list=sport"), getOutings()[0].query)
     }
 
-    /// Le bouton principal ouvre l'onglet Événements, pré-filtré une seule fois par les intérêts choisis.
-    func testMainButtonOpensEventsTabFilteredOnce() {
+    /// Le bouton principal ouvre l'onglet Événements sans filtre : la liste complète, pas les intérêts choisis.
+    func testMainButtonOpensEventsTabUnfiltered() {
         launchEnd(involvements: "outings", interests: "sport,jeux", outings: "interests")
         assertOutingsScreen()
         step("Tap sur « Voir tous les événements »", settle: 2) { app.buttons["Voir tous les événements"].tap() }
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 20), "Retour sur l'app principale")
 
         waitForEventsTabList()
-        for request in eventsTabOutings {
-            XCTAssertEqual(request.query.components(separatedBy: "interest_list=").count - 1, 1, "Filtre appliqué une seule fois : \(request.query)")
-            XCTAssertTrue(request.query.contains("interest_list=jeux,sport") || request.query.contains("interest_list=sport,jeux"), request.query)
-        }
+        XCTAssertFalse(eventsTabOutings.contains { $0.query.contains("interest_list") }, "L'onglet Événements ne doit pas filtrer : \(eventsTabOutings.map(\.query))")
     }
 
     /// Un tap sur une card ouvre la fiche de l'événement par-dessus l'écran de fin, sans fermer l'onboarding.
