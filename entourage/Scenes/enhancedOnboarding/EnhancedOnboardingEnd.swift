@@ -198,7 +198,9 @@ class EnhancedOnboardingEnd:UIViewController{
         ui_title_label.isHidden = true
         ui_subtitle_label.isHidden = true
         
-        let illustration = UIImageView(image: UIImage(named: "onboarding_outings_end"))
+        // Photo en WebP, stockée dans un data set (le catalogue d'images n'accepte pas le WebP) ; iOS 14+ le décode.
+        let photo = NSDataAsset(name: "onboarding_outings_end").flatMap { UIImage(data: $0.data) }
+        let illustration = UIImageView(image: photo)
         illustration.contentMode = .scaleAspectFill
         illustration.clipsToBounds = true
         illustration.layer.cornerRadius = 20
