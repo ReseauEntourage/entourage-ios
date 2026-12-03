@@ -32,9 +32,11 @@ final class OnboardingEventRowView: UIControl {
         iconBackground.layer.cornerRadius = 12
         iconBackground.isUserInteractionEnabled = false
         iconBackground.translatesAutoresizingMaskIntoConstraints = false
-        let icon = UILabel()
-        icon.text = "📅"
-        icon.font = UIFont.systemFont(ofSize: 19)
+        // Icône vectorielle teintée en orange du design system (l'émoji affichait un « 17 » fixe, trompeur).
+        let icon = UIImageView(image: UIImage(named: "onboarding_event_calendar")?.withRenderingMode(.alwaysTemplate))
+        icon.tintColor = UIColor.appOrange
+        icon.contentMode = .scaleAspectFit
+        icon.isAccessibilityElement = false
         icon.translatesAutoresizingMaskIntoConstraints = false
         iconBackground.addSubview(icon)
 
@@ -72,6 +74,8 @@ final class OnboardingEventRowView: UIControl {
         NSLayoutConstraint.activate([
             iconBackground.widthAnchor.constraint(equalToConstant: 40),
             iconBackground.heightAnchor.constraint(equalToConstant: 40),
+            icon.widthAnchor.constraint(equalToConstant: 22),
+            icon.heightAnchor.constraint(equalToConstant: 22),
             icon.centerXAnchor.constraint(equalTo: iconBackground.centerXAnchor),
             icon.centerYAnchor.constraint(equalTo: iconBackground.centerYAnchor),
             row.topAnchor.constraint(equalTo: topAnchor, constant: 12),
