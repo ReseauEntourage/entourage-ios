@@ -198,7 +198,7 @@ class EnhancedOnboardingEnd:UIViewController{
         ui_title_label.isHidden = true
         ui_subtitle_label.isHidden = true
         
-        let illustration = UIImageView(image: UIImage(named: "onboarding_outings_end_placeholder"))
+        let illustration = UIImageView(image: UIImage(named: "onboarding_outings_end"))
         illustration.contentMode = .scaleAspectFill
         illustration.clipsToBounds = true
         illustration.layer.cornerRadius = 20
