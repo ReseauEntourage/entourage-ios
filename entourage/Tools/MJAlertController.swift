@@ -272,6 +272,7 @@ enum MJAlertTAG {
     case None
     case AcceptAdd
     case DeleteEvent
+    case UnregisterEvent
     case welcomeMessage
 }
 

@@ -681,6 +681,7 @@
 		806656B8FABE830EA5287ECE /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 988506C8FEC713F130A8113F /* Foundation.framework */; };
 		84F3EDC186C5BE174F15DAF6 /* WelcomeJourneyScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3B5B0D23F87B14F24C9F9D3 /* WelcomeJourneyScreen.swift */; };
 		86384CF3B8823D5B7D619D64 /* HomeCellDonation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86253553A998914FD3B9CD21 /* HomeCellDonation.swift */; };
+		7C1D2E3F4A5B6C7D8E9F0A2C /* HomeMyEventsCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C1D2E3F4A5B6C7D8E9F0A1B /* HomeMyEventsCell.swift */; };
 		8847117D3A4A502C946E4E72 /* BadgesListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4D082C7559556949BF6C4E6 /* BadgesListView.swift */; };
 		8F05CDFBE1F3D3DAD23EE275 /* MessageActionsCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 635ED36512E7A2B6F85E9721 /* MessageActionsCoordinator.swift */; };
 		97B923BAF1476CD5F6FC777A /* EventCancelledBadgeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 004C9978909256CDCC2C4BA4 /* EventCancelledBadgeView.swift */; };
@@ -1429,6 +1430,7 @@
 		777E8CA9AFDBA2DC285F9493 /* BonnesOndesCardCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BonnesOndesCardCell.swift; sourceTree = "<group>"; };
 		81A2350661C0BC3AE1E7AFB6 /* BonnesOndesCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BonnesOndesCardView.swift; sourceTree = "<group>"; };
 		86253553A998914FD3B9CD21 /* HomeCellDonation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeCellDonation.swift; sourceTree = "<group>"; };
+		7C1D2E3F4A5B6C7D8E9F0A1B /* HomeMyEventsCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeMyEventsCell.swift; sourceTree = "<group>"; };
 		94C2CFEE2F5124ECED8B6115 /* entourageTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = entourageTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		988506C8FEC713F130A8113F /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		9E6D18B5FF299CF8D887C22B /* WelcomeJourneyViewModelTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WelcomeJourneyViewModelTests.swift; sourceTree = "<group>"; };
@@ -2736,6 +2738,7 @@
 				242108212F4EF9B6004D74E2 /* HomeSolidarityToolsCell.swift */,
 				242108222F4EF9B6004D74E2 /* HomeSolidarityToolsCell.xib */,
 				86253553A998914FD3B9CD21 /* HomeCellDonation.swift */,
+				7C1D2E3F4A5B6C7D8E9F0A1B /* HomeMyEventsCell.swift */,
 				268ADBD02DD48C1700031C6F /* HomeSmallTalkCell.swift */,
 				268ADBD22DD48F5900031C6F /* HomeSmallTalkCell.xib */,
 				268ADBD42DD4910900031C6F /* cell_small_talks */,
@@ -3836,6 +3839,7 @@
 				02F5277F2799995900929431 /* GuideDetailPoiViewController.swift in Sources */,
 				242108232F4EF9B6004D74E2 /* HomeSolidarityToolsCell.swift in Sources */,
 				86384CF3B8823D5B7D619D64 /* HomeCellDonation.swift in Sources */,
+				7C1D2E3F4A5B6C7D8E9F0A2C /* HomeMyEventsCell.swift in Sources */,
 				45D9DBA78DA4CADE637832F8 /* SuggestionExplorerCell.swift in Sources */,
 				CB9CE866A26FEC5889D38CEA /* SuggestionWhyViewController.swift in Sources */,
 				72F6E3E90DDAAA8B74D7D7ED /* SuggestionCoordinator.swift in Sources */,

@@ -66,7 +66,7 @@ struct AppState {
     
     static func navigateToMainApp() {
         let tabbar = UIStoryboard.init(name: StoryboardName.main, bundle: nil).instantiateInitialViewController() as! MainTabbarViewController // MainTabbarViewController()
-        tabbar.selectedIndex = 0
+        tabbar.selectedIndex = MainTab.home.rawValue
         tabbar.boldSelectedItem()
         let appDelegate = UIApplication.shared.delegate as! AppDelegate
         appDelegate.window?.rootViewController = tabbar

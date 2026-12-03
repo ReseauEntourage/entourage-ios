@@ -49,6 +49,13 @@ class EventDetailTopFullCell: UITableViewCell {
     @IBOutlet weak var ui_constraint_height_reserved_female: NSLayoutConstraint!
     @IBOutlet weak var ui_lbl_reserved_female: UILabel?
 
+    // Bandeau « Vous êtes inscrit·e » (EN-9897), sous les infos de l'événement ; absent si l'utilisateur n'est pas inscrit.
+    @IBOutlet weak var ui_view_registration_banner: UIView!
+    @IBOutlet weak var ui_lbl_registration_status: UILabel!
+    @IBOutlet weak var ui_lbl_registration_action: UILabel!
+    @IBOutlet weak var ui_btn_registration_banner: UIButton!
+    @IBOutlet weak var ui_constraint_registration_banner_top: NSLayoutConstraint!
+
     @IBOutlet weak var ui_mapview: MKMapView!
     @IBOutlet weak var ui_height_map_view: NSLayoutConstraint!
 
@@ -97,6 +104,17 @@ class EventDetailTopFullCell: UITableViewCell {
 
         ui_view_place_limit.isHidden = true
 
+        let registrationGreen = UIColor(named: "green_middle") ?? .appGreenLogout
+        ui_view_registration_banner.backgroundColor = UIColor(named: "green_light") ?? .appBeigeLighter
+        ui_view_registration_banner.layer.borderColor = registrationGreen.cgColor
+        ui_view_registration_banner.layer.borderWidth = 1
+        ui_lbl_registration_status.text = "event_detail_registered_banner_title".localized
+        ui_lbl_registration_status.textColor = registrationGreen
+        ui_lbl_registration_action.text = "event_detail_registered_banner_action".localized
+        ui_lbl_registration_action.textColor = registrationGreen
+        // Le bouton recouvre tout le bandeau : VoiceOver le lit comme un seul bouton.
+        ui_btn_registration_banner.accessibilityLabel = "\(ui_lbl_registration_status.text ?? ""), \(ui_lbl_registration_action.text ?? "")"
+
         self.ui_view_discussion_box.layer.cornerRadius = 20
         self.ui_view_discussion_box.layer.borderWidth = 1.0
         self.ui_view_discussion_box.layer.borderColor = UIColor.appOrange.cgColor
@@ -132,7 +150,11 @@ class EventDetailTopFullCell: UITableViewCell {
     func populateCell(event: Event?, delegate: EventDetailTopCellDelegate, isEntourageEvent: Bool) {
         
         self.delegate = delegate
-        if event?.isMember ?? false {
+        let isMember = event?.isMember ?? false
+        // Le bandeau se replie de lui-même (UIStackView) quand il est masqué.
+        ui_view_registration_banner.isHidden = !isMember
+        ui_constraint_registration_banner_top.constant = isMember ? 16 : 0
+        if isMember {
             self.ui_view_discussion_box.isHidden = false
             self.ui_constraint_discussion_box_top?.constant = 20
             self.ui_constraint_discussion_box_bottom?.constant = 20
@@ -368,6 +390,10 @@ class EventDetailTopFullCell: UITableViewCell {
     @IBAction func action_go_to_discussion(_ sender: Any) {
         delegate?.showDiscussion()
     }
+
+    @IBAction func action_unregister(_ sender: Any) {
+        delegate?.unregister()
+    }
 }
 
 // MARK: - MKMapViewDelegate -
@@ -395,5 +421,6 @@ protocol EventDetailTopCellDelegate: AnyObject {
     func showUser()
     func share()
     func showAgenda()
+    func unregister()
 }
 

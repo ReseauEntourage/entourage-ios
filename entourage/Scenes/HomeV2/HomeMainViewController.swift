@@ -36,6 +36,7 @@ enum HomeV2DTO {
     case cellDonation
     case cellSuggestionHero(card: SuggestionCard?)
     case cellSuggestionExplorer(accesses: [ExplorerAccess]?)
+    case cellMyEvents(events: [Event])
 }
 
 class HomeMainViewController: UIViewController, UIPopoverPresentationControllerDelegate {
@@ -63,6 +64,9 @@ class HomeMainViewController: UIViewController, UIPopoverPresentationControllerD
     /// le moteur n'est pas appelé dès `viewWillAppear`, comme sur Android.
     let suggestionCoordinator = SuggestionCoordinator(startsSuppressed: true)
     var suggestionInsertIndex: Int?
+    /// Événements à venir auxquels le membre est inscrit (bloc « Mes événements », EN-9899). `nil` tant que le chargement
+    /// n'a pas abouti : le bloc, titre compris, n'est alors pas affiché.
+    var myEvents: [Event]?
     /// Le parcours de bienvenue et les suggestions ne s'affichent jamais ensemble.
     var isWelcomeJourneyDisplayed = false
     
@@ -117,6 +121,7 @@ class HomeMainViewController: UIViewController, UIPopoverPresentationControllerD
         ui_table_view.register(HomeWelcomeJourneyCell.self, forCellReuseIdentifier: HomeWelcomeJourneyCell.identifier)
         ui_table_view.register(SuggestionHeroCell.self, forCellReuseIdentifier: SuggestionHeroCell.identifier)
         ui_table_view.register(SuggestionExplorerCell.self, forCellReuseIdentifier: SuggestionExplorerCell.identifier)
+        ui_table_view.register(HomeMyEventsCell.self, forCellReuseIdentifier: HomeMyEventsCell.identifier)
         suggestionCoordinator.onStateChanged = { [weak self] in self?.reloadSuggestionRows() }
 
 
@@ -150,9 +155,9 @@ class HomeMainViewController: UIViewController, UIPopoverPresentationControllerD
         case .premierPas:
             presentEnhancedOnboardingIntro()
         case .premierLien:
-            tabBarController?.selectedIndex = 2
+            tabBarController?.selectedIndex = MainTab.messages.rawValue
         case .tisseurLiens:
-            tabBarController?.selectedIndex = 3
+            tabBarController?.selectedIndex = MainTab.groups.rawValue
         case .asPapotage:
             let vc = WelcomeEventsListViewController()
             vc.eventType = .papotages
@@ -537,6 +542,7 @@ class HomeMainViewController: UIViewController, UIPopoverPresentationControllerD
 
         suggestionInsertIndex = tableDTO.count
         tableDTO.append(contentsOf: suggestionRows())
+        tableDTO.append(contentsOf: myEventsRows())
 
         // Comme Android : la home ne garde que le parcours de bienvenue OU les suggestions, puis la partie basse
         // (outils, contenus) : plus de sections entraides ni événements, même quand le moteur ne propose rien.
@@ -593,9 +599,30 @@ class HomeMainViewController: UIViewController, UIPopoverPresentationControllerD
         ui_table_view.reloadData()
     }
 
+    // MARK: - Mes événements (EN-9899)
+
+    func myEventsRows() -> [HomeV2DTO] {
+        guard let myEvents = myEvents else { return [] }
+        return [.cellMyEvents(events: myEvents)]
+    }
+
+    /// Met à jour le seul bloc « Mes événements », sans reconstruire toute la home : il se place juste avant les outils solidaires,
+    /// donc sous les zones « Votre prochain pas » et « Pour vous aujourd'hui ».
+    func reloadMyEventsRow() {
+        tableDTO.removeAll(where: { if case .cellMyEvents = $0 { return true } else { return false } })
+        // Résumé de la home pas encore reçu : `configureDTO` ajoutera le bloc.
+        guard let toolsIndex = tableDTO.firstIndex(where: { if case .cellSolidarityTools = $0 { return true } else { return false } }) else {
+            ui_table_view.reloadData()
+            return
+        }
+        tableDTO.insert(contentsOf: myEventsRows(), at: toolsIndex)
+        ui_table_view.reloadData()
+    }
+
     func initHome() {
         self.ui_label_subtitle.text = "home_v2_title".localized
         self.getNotif()
+        self.loadMyEvents()
     }
     
     func updateTopView() {
@@ -713,6 +740,17 @@ extension HomeMainViewController: UITableViewDelegate, UITableViewDataSource {
                 cell.configure(accesses: accesses)
                 cell.onAccessTapped = { [weak self] access in self?.suggestionCoordinator.explorerTapped(access) }
                 if let accesses = accesses { suggestionCoordinator.explorerDidDisplay(accesses) }
+                return cell
+            }
+        case .cellMyEvents(let events):
+            if let cell = tableView.dequeueReusableCell(withIdentifier: HomeMyEventsCell.identifier) as? HomeMyEventsCell {
+                cell.configure(events: events)
+                cell.onEventTapped = { [weak self] event in
+                    AnalyticsLoggerManager.logEvent(name: Action_Home_Event_Detail)
+                    self?.showEvent(eventId: event.uid)
+                }
+                cell.onSeeEventsTapped = { DeepLinkManager.showOutingListUniversalLink() }
+                cell.onProposeEventTapped = { [weak self] in self?.showCreateEvent() }
                 return cell
             }
         case .cellWelcomeJourney(let viewModel):
@@ -931,6 +969,7 @@ extension HomeMainViewController: UITableViewDelegate, UITableViewDataSource {
         case .cellDonation: return
         case .cellSuggestionHero(_): return
         case .cellSuggestionExplorer(_): return
+        case .cellMyEvents(_): return
         case .cellWelcomeJourney(_): return
         }
     }
@@ -950,6 +989,7 @@ extension HomeMainViewController: UITableViewDelegate, UITableViewDataSource {
         case .cellDonation: return UITableView.automaticDimension
         case .cellSuggestionHero(_): return UITableView.automaticDimension
         case .cellSuggestionExplorer(_): return UITableView.automaticDimension
+        case .cellMyEvents(_): return UITableView.automaticDimension
         case .cellWelcomeJourney(_): return UITableView.automaticDimension
         }
     }
@@ -1071,6 +1111,33 @@ extension HomeMainViewController {
         }
     }
     
+    /// Événements à venir auxquels le membre est inscrit (`GET users/me/outings`, déjà limité aux inscriptions acceptées).
+    /// Appel séparé du résumé de la home, qui ne contient pas ces événements. Toutes les pages sont lues (aucune limite).
+    func loadMyEvents(page: Int = 1, accumulated: [Event] = []) {
+        let per = 50
+        EventService.getAllEventsForUser(currentPage: page, per: per) { [weak self] events, error in
+            guard let self = self else { return }
+            guard let events = events, error == nil else {
+                // Échec : on garde ce qui était affiché, et rien du tout au premier chargement (pas de titre orphelin).
+                return
+            }
+            let all = accumulated + events
+            if events.count >= per {
+                self.loadMyEvents(page: page + 1, accumulated: all)
+                return
+            }
+            // Le serveur garde aussi les événements du jour déjà terminés : seuls ceux à venir ou en cours sont affichés.
+            let now = Date()
+            self.myEvents = all.filter { event in
+                guard !event.isCanceled() else { return false }
+                let dates = event.getStartEndDate()
+                guard let end = dates.endDate ?? dates.startDate else { return true }
+                return end >= now
+            }
+            self.reloadMyEventsRow()
+        }
+    }
+
     func getHomeDetail() {
         HomeService.getUserHome { [weak self] userHome, error in
             if let userHome = userHome {
@@ -1233,6 +1300,14 @@ extension HomeMainViewController {
         }
     }
     
+    func showCreateEvent() {
+        AnalyticsLoggerManager.logEvent(name: Action__Event__New)
+        let navVC = UIStoryboard.init(name: StoryboardName.eventCreate, bundle: nil).instantiateViewController(withIdentifier: "eventCreateVCMain") as! EventCreateMainViewController
+        navVC.parentController = self.tabBarController
+        navVC.modalPresentationStyle = .fullScreen
+        self.tabBarController?.present(navVC, animated: true)
+    }
+
     func showNeighborhood(neighborhoodId: Int, isAfterCreation: Bool = false, isShowCreatePost: Bool = false, neighborhood: Neighborhood? = nil) {
         let sb = UIStoryboard.init(name: StoryboardName.neighborhood, bundle: nil)
         if let nav = sb.instantiateViewController(withIdentifier: "neighborhoodDetailNav") as? UINavigationController, let vc = nav.topViewController as? NeighborhoodDetailViewController {

@@ -7,7 +7,7 @@ final class TabNavigationUITests: UITestCase {
 
     /// Ordre de la barre d'onglets (cf. `MainTabbarViewController`).
     private enum Tab: Int, CaseIterable {
-        case home, actions, messages, groups, events
+        case home, actions, events, messages, groups
     }
 
     private func tabButton(_ tab: Tab) -> XCUIElement {
@@ -35,7 +35,7 @@ final class TabNavigationUITests: UITestCase {
         launchApp()
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 20))
 
-        for tab in [Tab.actions, .messages, .groups, .events, .home] {
+        for tab in [Tab.actions, .events, .messages, .groups, .home] {
             step("Onglet \(tab)") { open(tab) }
             XCTAssertTrue(app.tabBars.firstMatch.exists, "L'app doit rester utilisable après l'ouverture de \(tab)")
             auditAccessibility("Onglet \(tab)")

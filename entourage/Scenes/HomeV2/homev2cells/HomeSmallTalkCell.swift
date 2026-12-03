@@ -135,7 +135,7 @@ class HomeSmallTalkCell: UITableViewCell {
             object: nil
         )
         if let tabController = parentViewController?.tabBarController as? MainTabbarViewController {
-            tabController.selectedIndex = 2 // Onglet Messages
+            tabController.selectedIndex = MainTab.messages.rawValue // Onglet Messages
         }
     }
 }

@@ -304,6 +304,28 @@ class EventDetailFeedViewController: UIViewController {
         }
     }
     
+    /// Désinscription depuis le bandeau « Vous êtes inscrit·e » (EN-9897).
+    /// Succès : le bandeau disparaît et le bouton « Participer » revient. Échec : l'inscription est conservée.
+    private func unregisterFromBanner() {
+        guard let currentUserId = UserDefaults.currentUser?.sid else { return }
+        SVProgressHUD.show()
+        EventService.leaveEvent(eventId: eventId, userId: currentUserId) { [weak self] _, error in
+            guard let self = self else { return }
+            guard error == nil else {
+                SVProgressHUD.showError(withStatus: "event_unregister_error".localized)
+                return
+            }
+            self.event?.isMember = false
+            self.isAfterCreation = false
+            self.configureOrangeButton(self.ui_btn_participate_and_see_conv, withTitle: "go_to_event_conversation".localized)
+            self.ui_tableview.reloadData()
+            // Réévalue l'affichage du bouton flottant « Participer » (il dépend de isMember et du scroll).
+            self.scrollViewDidScroll(self.ui_tableview)
+            NotificationCenter.default.post(name: NSNotification.Name(kNotificationEventsUpdate), object: nil)
+            SVProgressHUD.showSuccess(withStatus: "event_unregister_success_toast".localized)
+        }
+    }
+
     deinit {
         NotificationCenter.default.removeObserver(self)
     }
@@ -765,6 +787,11 @@ extension EventDetailFeedViewController: MJAlertControllerDelegate {
             self.sendLeaveGroup()
         }
         
+        // Tag .UnregisterEvent => confirmation de désinscription depuis le bandeau (EN-9897)
+        if alertTag == .UnregisterEvent {
+            unregisterFromBanner()
+        }
+
         // Tag .DeleteEvent => confirmation pour annuler/supprimer
         if alertTag == .DeleteEvent {
             SVProgressHUD.show()
@@ -855,6 +882,18 @@ extension EventDetailFeedViewController: EventDetailTopCellDelegate {
     
     func joinLeave() {
         joinLeaveEvent()
+    }
+
+    func unregister() {
+        let customAlert = MJAlertController()
+        let buttonConfirm = MJAlertButtonType(title: "event_unregister_modal_confirm".localized, titleStyle: ApplicationTheme.getFontCourantBoldBlanc(), bgColor: .appOrange, cornerRadius: -1)
+        let buttonStay = MJAlertButtonType(title: "event_unregister_modal_stay".localized, titleStyle: ApplicationTheme.getFontCourantBoldBlanc(), bgColor: .appOrangeLight_50, cornerRadius: -1)
+
+        customAlert.configureAlert(alertTitle: "event_unregister_modal_title".localized, message: nil, buttonrightType: buttonConfirm, buttonLeftType: buttonStay, titleStyle: ApplicationTheme.getFontCourantBoldOrange(), messageStyle: ApplicationTheme.getFontCourantRegularNoir(), mainviewBGColor: .white, mainviewRadius: 35)
+
+        customAlert.alertTagName = .UnregisterEvent
+        customAlert.delegate = self
+        customAlert.show()
     }
     
     func showDetailFull() {

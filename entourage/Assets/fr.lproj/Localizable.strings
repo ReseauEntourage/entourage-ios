@@ -2544,3 +2544,21 @@ Choisissez un sujet pour démarrer.";
 /* Onboarding concerns step wording (EN-9895) */
 "enhanced_onboarding_concerns_title_riverain" = "Comment souhaitez-vous aider ?";
 "enhanced_onboarding_concerns_title_preca" = "Quel type d'entraide vous intéresse ?";
+
+/* Event detail: registration status banner (EN-9897) */
+"event_detail_registered_banner_title" = "✓ Vous êtes inscrit·e";
+"event_detail_registered_banner_action" = "Se désinscrire →";
+"event_unregister_modal_title" = "Annuler votre inscription ?";
+"event_unregister_modal_confirm" = "Me désinscrire";
+"event_unregister_modal_stay" = "Rester inscrit·e";
+"event_unregister_success_toast" = "Votre inscription a été annulée.";
+"event_unregister_error" = "Une erreur est survenue, votre inscription n'a pas été annulée.";
+
+/* Home: "Mes événements" block (EN-9899) */
+"home_my_events_title" = "Mes événements";
+"home_my_events_badge" = "✓ Inscrit";
+"home_my_events_badge_a11y" = "Inscrit";
+"home_my_events_online" = "En visio";
+"home_my_events_empty_tagline" = "Rencontrez vos voisins";
+"home_my_events_cta_discover" = "Voir les événements";
+"home_my_events_cta_propose" = "Proposer un événement";

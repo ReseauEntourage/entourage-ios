@@ -8,6 +8,11 @@
 
 import UIKit
 
+/// Ordre des onglets de la barre : sert à la fois d'index (`selectedIndex`) et de tag (`UITabBarItem.tag`).
+enum MainTab: Int {
+    case home = 0, actions, events, messages, groups
+}
+
 class MainTabbarViewController: UITabBarController {
 
     var homeVC: UINavigationController!
@@ -88,7 +93,7 @@ class MainTabbarViewController: UITabBarController {
         if let vc = groupVC.topViewController as? NeighborhoodHomeViewController {
             vc.setDiscoverFirst()
         }
-        self.selectedIndex = 3
+        self.selectedIndex = MainTab.groups.rawValue
         self.boldSelectedItem()
         Logger.print("***** discover group : \(groupVC.topViewController)")
     }
@@ -97,7 +102,7 @@ class MainTabbarViewController: UITabBarController {
         if let vc = groupVC.topViewController as? NeighborhoodHomeViewController {
             vc.setDiscoverFirst()
         }
-        self.selectedIndex = 3
+        self.selectedIndex = MainTab.groups.rawValue
         self.boldSelectedItem()
         Logger.print("***** My group : \(groupVC.topViewController)")
     }
@@ -105,7 +110,7 @@ class MainTabbarViewController: UITabBarController {
     @objc func showDiscoverEvents() {
         if let vc = eventsVC.topViewController as? EventListMainV2ViewController {
         }
-        self.selectedIndex = 4
+        self.selectedIndex = MainTab.events.rawValue
         self.boldSelectedItem()
         Logger.print("***** discover Events ")
     }
@@ -113,7 +118,7 @@ class MainTabbarViewController: UITabBarController {
     @objc func showMyEvents() {
         if let vc = eventsVC.topViewController as? EventListMainV2ViewController {
         }
-        self.selectedIndex = 4
+        self.selectedIndex = MainTab.events.rawValue
         self.boldSelectedItem()
         Logger.print("***** My Events ")
     }
@@ -122,7 +127,7 @@ class MainTabbarViewController: UITabBarController {
         if let vc = actionsVC.topViewController as? ActionsMainHomeViewController {
             vc.setContributionsFirst()
         }
-        self.selectedIndex = 1
+        self.selectedIndex = MainTab.actions.rawValue
         self.boldSelectedItem()
     }
     
@@ -130,7 +135,7 @@ class MainTabbarViewController: UITabBarController {
         if let vc = actionsVC.topViewController as? ActionsMainHomeViewController {
             vc.setSolicitationsFirst()
         }
-        self.selectedIndex = 1
+        self.selectedIndex = MainTab.actions.rawValue
         self.boldSelectedItem()
     }
 
@@ -138,12 +143,12 @@ class MainTabbarViewController: UITabBarController {
         if let vc = actionsVC.topViewController as? ActionsMainHomeViewController {
             vc.action_myActions(nil)
         }
-        self.selectedIndex = 1
+        self.selectedIndex = MainTab.actions.rawValue
         self.boldSelectedItem()
     }
     
     @objc func showHome() {
-        self.selectedIndex = 0
+        self.selectedIndex = MainTab.home.rawValue
         self.boldSelectedItem()
     }
     
@@ -151,7 +156,7 @@ class MainTabbarViewController: UITabBarController {
         if let vc = actionsVC.topViewController as? ActionsMainHomeViewController {
             vc.setSolicitationsFirst()
         }
-        self.selectedIndex = 1
+        self.selectedIndex = MainTab.actions.rawValue
         self.boldSelectedItem()
     }
     
@@ -185,7 +190,7 @@ class MainTabbarViewController: UITabBarController {
         homeVC.isNavigationBarHidden = true
         homeVC.tabBarItem.title = "tabbar_home".localized
         homeVC.tabBarItem.accessibilityLabel = "tabbar_home".localized
-        homeVC.tabBarItem.tag = 0 //
+        homeVC.tabBarItem.tag = MainTab.home.rawValue
         homeVC.tabBarItem.image = UIImage.init(named: "ic_home_off")?.withRenderingMode(.alwaysOriginal)
         homeVC.tabBarItem.selectedImage = UIImage.init(named: "ic_home_on")
         
@@ -195,7 +200,7 @@ class MainTabbarViewController: UITabBarController {
         actionsVC.tabBarItem.title = "tabbar_gifts".localized
         actionsVC.tabBarItem.image = UIImage.init(named: "ic_gifts_off")?.withRenderingMode(.alwaysOriginal)
         actionsVC.tabBarItem.selectedImage = UIImage.init(named: "ic_gifts_on")
-        actionsVC.tabBarItem.tag = 1
+        actionsVC.tabBarItem.tag = MainTab.actions.rawValue
         
         let  _msgVC = UIStoryboard.init(name: StoryboardName.messages, bundle: nil).instantiateViewController(withIdentifier: "home_messages_vc")
         messagesVC = UINavigationController.init(rootViewController: _msgVC)
@@ -203,7 +208,7 @@ class MainTabbarViewController: UITabBarController {
         messagesVC.tabBarItem.title = "tabbar_messages".localized
         messagesVC.tabBarItem.image = UIImage.init(named: "ic_message_off")?.withRenderingMode(.alwaysOriginal)
         messagesVC.tabBarItem.selectedImage = UIImage.init(named: "ic_message_on")
-        messagesVC.tabBarItem.tag = 2
+        messagesVC.tabBarItem.tag = MainTab.messages.rawValue
         //messagesVC.tabBarItem.badgeColor = .appOrangeLight
         
         let _groupVC = UIStoryboard.init(name: StoryboardName.neighborhood, bundle: nil).instantiateViewController(withIdentifier: "home_new_group_vc")
@@ -212,7 +217,7 @@ class MainTabbarViewController: UITabBarController {
         groupVC.tabBarItem.title = "tabbar_groups".localized
         groupVC.tabBarItem.image = UIImage.init(named: "ic_group_off")?.withRenderingMode(.alwaysOriginal)
         groupVC.tabBarItem.selectedImage = UIImage.init(named: "ic_group_on")
-        groupVC.tabBarItem.tag = 3
+        groupVC.tabBarItem.tag = MainTab.groups.rawValue
         
         let _eventsVC = UIStoryboard.init(name: StoryboardName.event, bundle: nil).instantiateViewController(withIdentifier: "home_new_events_vc")
         eventsVC = UINavigationController.init(rootViewController: _eventsVC)
@@ -220,9 +225,9 @@ class MainTabbarViewController: UITabBarController {
         eventsVC.tabBarItem.title = "tabbar_events".localized
         eventsVC.tabBarItem.image = UIImage.init(named: "ic_event_off")?.withRenderingMode(.alwaysOriginal)
         eventsVC.tabBarItem.selectedImage = UIImage.init(named: "ic_event_on")
-        eventsVC.tabBarItem.tag = 4
+        eventsVC.tabBarItem.tag = MainTab.events.rawValue
         
-        viewControllers = [homeVC, actionsVC, messagesVC, groupVC, eventsVC]
+        viewControllers = [homeVC, actionsVC, eventsVC, messagesVC, groupVC]
         
         // FIX: On attend que le cycle de layout initial soit terminé pour appliquer le style
         // Cela règle le problème des icones qui s'empilent à gauche au démarrage
@@ -252,18 +257,18 @@ class MainTabbarViewController: UITabBarController {
             return
         }
         
-        switch currentItemSelected {
-        case 0:
+        switch MainTab(rawValue: currentItemSelected) {
+        case .home:
             AnalyticsLoggerManager.logEvent(name: Action_Tabbar_home)
-        case 1:
+        case .actions:
             AnalyticsLoggerManager.logEvent(name: Action_Tabbar_help)
-        case 2:
-            AnalyticsLoggerManager.logEvent(name: Action_Tabbar_messages)
-        case 3:
-            AnalyticsLoggerManager.logEvent(name: Action_Tabbar_groups)
-        case 4:
+        case .events:
             AnalyticsLoggerManager.logEvent(name: Action_Tabbar_events)
-        default:
+        case .messages:
+            AnalyticsLoggerManager.logEvent(name: Action_Tabbar_messages)
+        case .groups:
+            AnalyticsLoggerManager.logEvent(name: Action_Tabbar_groups)
+        case .none:
             break
         }
     }
@@ -282,18 +287,18 @@ extension MainTabbarViewController: UITabBarControllerDelegate {
         currentItemSelected = item.tag
         boldSelectedItem()
         
-        switch item.tag {
-        case 0://Home
+        switch MainTab(rawValue: item.tag) {
+        case .home:
             NotificationCenter.default.post(name: NSNotification.Name(kNotificationHomeUpdate), object: nil)
-        case 1: //actions
+        case .actions:
             NotificationCenter.default.post(name: NSNotification.Name(kNotificationActionsUpdate), object: nil)
-        case 2://Messages
-            NotificationCenter.default.post(name: NSNotification.Name(kNotificationMessagesUpdate), object: nil)
-        case 3://Neighborhoods
-            NotificationCenter.default.post(name: NSNotification.Name(kNotificationNeighborhoodsUpdate), object: nil)
-        case 4://events
+        case .events:
             NotificationCenter.default.post(name: NSNotification.Name(kNotificationEventsUpdate), object: nil)
-        default:
+        case .messages:
+            NotificationCenter.default.post(name: NSNotification.Name(kNotificationMessagesUpdate), object: nil)
+        case .groups:
+            NotificationCenter.default.post(name: NSNotification.Name(kNotificationNeighborhoodsUpdate), object: nil)
+        case .none:
             break
         }
     }

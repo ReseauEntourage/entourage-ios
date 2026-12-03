@@ -82,7 +82,7 @@ final class CreationScenariosUITests: UITestCase {
 
     func testCreateGroup() throws {
         launchApp()
-        step("Onglet Groupes") { tab(3) }
+        step("Onglet Groupes") { tab(4) }
 
         step("Ouvrir la création") {
             let button = element("groups_create")
@@ -185,7 +185,7 @@ final class CreationScenariosUITests: UITestCase {
 
     func testCreateOnlineEvent() throws {
         launchApp()
-        step("Onglet Événements") { tab(4) }
+        step("Onglet Événements") { tab(2) }
         step("Ouvrir la création") {
             let button = element("events_create")
             if button.waitForExistence(timeout: 10), button.isHittable { button.tap() } else { tap("events_create_expanded") }
@@ -281,7 +281,7 @@ final class CreationScenariosUITests: UITestCase {
     /// Équivalent iOS de `ConversationScenarioTest.envoiDunMessage` : ouvrir la discussion, écrire, envoyer.
     func testSendMessageInConversation() throws {
         launchApp()
-        step("Onglet Discussions") { tab(2) }
+        step("Onglet Discussions") { tab(3) }
 
         step("Ouvrir la conversation") {
             // Non-régression : la réponse du statut des notifications ne doit plus vider la liste quand elle arrive
