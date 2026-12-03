@@ -75,12 +75,20 @@ final class OnboardingEndUITests: UITestCase {
         }
     }
 
-    func testTappingACardOpensEventsTab() {
+    /// Un tap sur une card ouvre la fiche de l'événement par-dessus l'écran de fin, sans fermer l'onboarding.
+    func testTappingACardOpensEventDetail() {
         launchEnd(involvements: "outings", interests: "sport", outings: "interests")
         assertOutingsScreen()
         XCTAssertTrue(element("onboarding_outings_end_event_801").waitForExistence(timeout: 5))
         step("Tap sur une card", settle: 2) { element("onboarding_outings_end_event_801").tap() }
-        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 20), "Même action que le bouton principal")
+
+        let deadline = Date().addingTimeInterval(15)
+        while Date() < deadline, !sentRequests.contains(where: { $0.signature == "GET outings/801" }) {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        }
+        XCTAssertTrue(sentRequests.contains { $0.signature == "GET outings/801" }, "La fiche de l'événement 801 est chargée : \(sentRequests.map(\.signature))")
+        XCTAssertFalse(app.tabBars.firstMatch.exists, "L'onboarding reste ouvert : seul « Plus tard » ramène à la home")
+        XCTAssertTrue(eventsTabOutings.isEmpty, "La liste filtrée ne s'ouvre pas : \(sentRequests.map(\.signature))")
     }
 
     func testLaterGoesHomeWithoutAnyCta() {

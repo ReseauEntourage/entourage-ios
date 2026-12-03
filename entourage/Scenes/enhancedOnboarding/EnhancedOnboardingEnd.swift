@@ -95,6 +95,21 @@ class EnhancedOnboardingEnd:UIViewController{
         }
     }
     
+    /// Tap sur une card : la fiche de l'événement s'ouvre par-dessus l'écran de fin, qui reste en place.
+    /// L'onboarding ne se ferme que par le bouton principal ou « Plus tard ».
+    private func onEventCardClick(_ event: EntourageEvent) {
+        guard let navVc = UIStoryboard(name: StoryboardName.event, bundle: nil).instantiateViewController(withIdentifier: "eventDetailNav") as? UINavigationController,
+              let vc = navVc.topViewController as? EventDetailFeedViewController else {
+            onEventClick()
+            return
+        }
+        vc.eventId = event.uid
+        vc.event = event
+        vc.isAfterCreation = false
+        navVc.modalPresentationStyle = .fullScreen
+        present(navVc, animated: true)
+    }
+
     @objc func onEventClick(){
         AnalyticsLoggerManager.logEvent(name: onboarding_end_browse_events_clic)
         let eventFirebase = "onboarding_end_congrats_clic_on" + (OnboardingEndChoicesManager.shared.categoryForButton ?? "")
@@ -270,7 +285,7 @@ class EnhancedOnboardingEnd:UIViewController{
         guard let rows = eventsStack else { return }
         for event in newEvents {
             let row = OnboardingEventRowView(event: event)
-            row.addTarget(self, action: #selector(onEventClick), for: .touchUpInside)
+            row.addAction(UIAction { [weak self] _ in self?.onEventCardClick(event) }, for: .touchUpInside)
             rows.addArrangedSubview(row)
         }
     }
@@ -353,7 +368,7 @@ class OnboardingEndChoicesManager {
     var involvements: [String]?
     var categoryForButton:String?
     var isContribForBothActions: Bool = true
-    
+
     // Initialiseur privé pour empêcher les autres d'instancier ce singleton
     private init() {
         // Initialisation des variables si nécessaire
