@@ -34,8 +34,9 @@ workflows:
         - upload_bitcode: 'no'
         - compile_bitcode: 'no'
         - distribution_method: ad-hoc
-    - deploy-to-bitrise-io:
+    - deploy-to-bitrise-io@3:
         inputs:
+        - is_enable_public_page: 'true'
         - notify_user_groups: none
         - deploy_path: "$BITRISE_IPA_PATH"
     - deploy-to-bitrise-io:
