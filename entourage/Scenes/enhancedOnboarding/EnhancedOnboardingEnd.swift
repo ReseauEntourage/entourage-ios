@@ -342,13 +342,11 @@ enum OnboardingEndCategory: String {
 }
 
 /// Choix de l'écran de fin selon les involvements sélectionnés (EN-9896).
-/// Riverain : outings > both_actions > resources > neighborhoods. Précaire : ordre historique (both_actions d'abord).
+/// Tous profils, précaire compris : outings > both_actions > resources > neighborhoods.
 enum OnboardingEndScreenResolver {
     static func resolve(involvements: [String]?, isPreca: Bool, haveEvents: Bool) -> OnboardingEndCategory? {
         guard let involvements = involvements else { return nil }
-        let priority = isPreca
-            ? ["both_actions", "outings", "resources", "neighborhoods"]
-            : ["outings", "both_actions", "resources", "neighborhoods"]
+        let priority = ["outings", "both_actions", "resources", "neighborhoods"]
         guard let first = priority.first(where: { involvements.contains($0) }) else { return nil }
         switch first {
         case "both_actions": return .bothActions

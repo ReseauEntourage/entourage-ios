@@ -55,8 +55,10 @@ final class OnboardingEndScreenResolverTests: XCTestCase {
         XCTAssertNil(riverain(["pois", "solicitations"]))
     }
 
-    func testPrecaireKeepsBothActionsFirst() {
-        XCTAssertEqual(preca(["outings", "both_actions"]), .bothActions)
+    func testPrecaireShowsOutingsFirstToo() {
+        XCTAssertEqual(preca(["outings", "both_actions"]), .event)
+        XCTAssertEqual(preca(["both_actions", "outings"], haveEvents: false), .noEvent)
+        XCTAssertEqual(preca(["both_actions"]), .bothActions)
         XCTAssertEqual(preca(["outings"]), .event)
         XCTAssertEqual(preca(["outings"], haveEvents: false), .noEvent)
         XCTAssertEqual(preca(["resources", "outings"]), .event)
