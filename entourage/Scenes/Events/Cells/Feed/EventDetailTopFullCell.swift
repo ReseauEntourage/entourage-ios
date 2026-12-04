@@ -152,8 +152,11 @@ class EventDetailTopFullCell: UITableViewCell {
         self.delegate = delegate
         let isMember = event?.isMember ?? false
         // Le bandeau se replie de lui-même (UIStackView) quand il est masqué.
-        ui_view_registration_banner.isHidden = !isMember
-        ui_constraint_registration_banner_top.constant = isMember ? 16 : 0
+        // L'organisateur n'a pas de désinscription (son bouton est « Annuler l'événement ») : pas de bandeau.
+        let isOrganizer = event?.author?.uid == UserDefaults.currentUser?.sid
+        let showsRegistrationBanner = isMember && !isOrganizer
+        ui_view_registration_banner.isHidden = !showsRegistrationBanner
+        ui_constraint_registration_banner_top.constant = showsRegistrationBanner ? 16 : 0
         if isMember {
             self.ui_view_discussion_box.isHidden = false
             self.ui_constraint_discussion_box_top?.constant = 20
