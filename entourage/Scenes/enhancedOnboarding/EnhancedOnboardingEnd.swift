@@ -245,6 +245,8 @@ class EnhancedOnboardingEnd:UIViewController{
         subtitle.text = ui_subtitle_label.text
         subtitle.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: ApplicationTheme.getFontNunitoRegular(size: 15))
         subtitle.adjustsFontForContentSizeCategory = true
+        // Maquette : description en gris (#707070), comme sur Android.
+        subtitle.textColor = UIColor(red: 0x70 / 255, green: 0x70 / 255, blue: 0x70 / 255, alpha: 1)
         subtitle.numberOfLines = 0
         
         let rows = UIStackView()
