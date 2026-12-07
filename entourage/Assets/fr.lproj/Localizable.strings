@@ -2562,9 +2562,11 @@ Choisissez un sujet pour démarrer.";
 
 /* Home: "Mes événements" block (EN-9899) */
 "home_my_events_title" = "Mes événements";
-"home_my_events_badge" = "✓ Inscrit";
+"home_my_events_badge" = "Inscrit";
 "home_my_events_badge_a11y" = "Inscrit";
 "home_my_events_online" = "En visio";
 "home_my_events_empty_tagline" = "Rencontrez vos voisins";
+"home_my_events_empty_subtitle" = "Des rencontres près de chez vous pour vivre des moments de convivialité.";
+"home_my_events_see_all" = "Tout voir";
 "home_my_events_cta_discover" = "Voir les événements";
 "home_my_events_cta_propose" = "Proposer un événement";

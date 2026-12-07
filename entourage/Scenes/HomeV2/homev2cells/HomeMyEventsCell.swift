@@ -3,17 +3,37 @@
 //  entourage
 //
 //  Bloc « Mes événements » de la home (EN-9899) : les événements à venir auxquels le membre est inscrit, en défilement
-//  horizontal, ou, quand il n'y en a aucun, une illustration, une phrase d'accroche et deux actions (jamais de titre orphelin).
+//  horizontal (avec un lien « Tout voir »), ou, quand il n'y en a aucun, une illustration, une accroche, une phrase
+//  d'explication et deux actions (jamais de titre orphelin). Rendu aligné sur la maquette Claude Design.
 //
 
 import UIKit
 import SDWebImage
 
+private enum MyEventsStyle {
+    static let ink = UIColor(hexString: "#222222")
+    static let muted = UIColor(hexString: "#6A6A6A")
+    static let badgeBackground = UIColor(hexString: "#DEF1E8")
+    static let badgeText = UIColor(hexString: "#208054")
+    static let imageTint = UIColor(hexString: "#FFEADC")
+    static let orange = UIColor(hexString: "#FF9739")
+
+    /// Ombre douce orangée des cartes de la home (`1px 1px 4px rgba(255,156,93,·)`).
+    static func applyShadow(to layer: CALayer, alpha: CGFloat) {
+        layer.shadowColor = UIColor(red: 255 / 255, green: 156 / 255, blue: 93 / 255, alpha: alpha).cgColor
+        layer.shadowOpacity = 1
+        layer.shadowOffset = CGSize(width: 1, height: 1)
+        layer.shadowRadius = 4
+    }
+}
+
 // Dans une sous-classe d'UIControl, `Event` désigne `UIControl.Event` : on passe par `EntourageEvent`.
-/// Carte d'un événement inscrit, au style de `HomeActionCell` (image à gauche, titre, puis date et lieu), avec le badge « ✓ Inscrit ».
+/// Carte d'un événement inscrit (maquette EN-9899) : photo pleine hauteur à gauche (77 pt), puis, à droite, le badge « Inscrit »,
+/// le titre (2 lignes), la date et l'heure, et le lieu (ou « En visio »).
 final class HomeMyEventCardView: UIControl {
 
-    private static let cardWidth: CGFloat = 290
+    private static let cardWidth: CGFloat = 220
+    private static let imageWidth: CGFloat = 77
 
     /// Même règle de lieu que `HomeCellEvent` (dernier élément de l'adresse) ; « En visio » pour un événement en ligne.
     static func placeText(for event: EntourageEvent) -> String {
@@ -26,71 +46,78 @@ final class HomeMyEventCardView: UIControl {
 
     init(event: EntourageEvent) {
         super.init(frame: .zero)
-        backgroundColor = .white
+        backgroundColor = .clear
         layer.cornerRadius = 20
-        layer.shadowColor = UIColor.appOrangeLight.withAlphaComponent(0.35).cgColor
-        layer.shadowOpacity = 1
-        layer.shadowOffset = CGSize(width: 1, height: 1)
-        layer.shadowRadius = 4
+        MyEventsStyle.applyShadow(to: layer, alpha: 0.35)
 
-        let image = UIImageView()
-        image.contentMode = .scaleAspectFill
-        image.clipsToBounds = true
-        image.layer.cornerRadius = 8
-        image.backgroundColor = .appBeige
-        image.isUserInteractionEnabled = false
+        // Le contenu est rogné aux coins arrondis dans un conteneur interne : l'ombre reste sur la carte.
+        let clip = UIView()
+        clip.backgroundColor = .white
+        clip.layer.cornerRadius = 20
+        clip.clipsToBounds = true
+        clip.isUserInteractionEnabled = false
+        clip.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(clip)
+
+        let image = Self.makeImageView(for: event)
         image.translatesAutoresizingMaskIntoConstraints = false
-        let placeholder = UIImage(named: "ic_placeholder_event")
-        if let url = (event.metadata?.portrait_url ?? event.metadata?.landscape_url).flatMap({ $0.isEmpty ? nil : URL(string: $0) }) {
-            image.sd_setImage(with: url, placeholderImage: placeholder) { img, error, _, _ in
-                if error != nil || img == nil { image.image = placeholder }
-            }
-        } else {
-            image.image = placeholder
-        }
 
         let title = UILabel()
         title.text = event.title
-        title.font = UIFontMetrics(forTextStyle: .subheadline).scaledFont(for: ApplicationTheme.getFontQuickSandBold(size: 14))
+        title.font = UIFontMetrics(forTextStyle: .caption1).scaledFont(for: ApplicationTheme.getFontQuickSandBold(size: 12))
         title.adjustsFontForContentSizeCategory = true
-        title.textColor = UIColor(hexString: "#1A1A1A")
+        title.textColor = MyEventsStyle.ink
         title.numberOfLines = 2
 
         let date = Self.detailLabel(event.startDateFormatted)
-        let place = Self.detailLabel(Self.placeText(for: event))
-        place.isHidden = (place.text ?? "").isEmpty
+        let placeText = Self.placeText(for: event)
+        let place = Self.detailLabel(placeText)
+        place.isHidden = placeText.isEmpty
 
-        let badge = Self.registeredBadge()
-        let badgeRow = UIStackView(arrangedSubviews: [badge, UIView()])
+        let badgeRow = UIStackView(arrangedSubviews: [Self.registeredBadge(), UIView()])
 
-        let texts = UIStackView(arrangedSubviews: [title, date, place, badgeRow])
+        let texts = UIStackView(arrangedSubviews: [badgeRow, title, date, place])
         texts.axis = .vertical
-        texts.spacing = 2
-        texts.setCustomSpacing(6, after: place)
+        texts.spacing = 3
+        texts.setCustomSpacing(4, after: badgeRow)
         texts.isUserInteractionEnabled = false
+        texts.translatesAutoresizingMaskIntoConstraints = false
 
-        let row = UIStackView(arrangedSubviews: [image, texts])
-        row.axis = .horizontal
-        row.alignment = .center
-        row.spacing = 12
-        row.isUserInteractionEnabled = false
-        row.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(row)
+        // Les textes sont centrés dans la hauteur de la carte, que la photo remplit.
+        let textContainer = UIView()
+        textContainer.translatesAutoresizingMaskIntoConstraints = false
+        textContainer.addSubview(texts)
+        clip.addSubview(image)
+        clip.addSubview(textContainer)
 
         NSLayoutConstraint.activate([
             widthAnchor.constraint(equalToConstant: Self.cardWidth),
-            image.widthAnchor.constraint(equalToConstant: 77),
-            image.heightAnchor.constraint(equalToConstant: 77),
-            row.topAnchor.constraint(equalTo: topAnchor, constant: 12),
-            row.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -12),
-            row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
-            row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12)
+            clip.topAnchor.constraint(equalTo: topAnchor),
+            clip.bottomAnchor.constraint(equalTo: bottomAnchor),
+            clip.leadingAnchor.constraint(equalTo: leadingAnchor),
+            clip.trailingAnchor.constraint(equalTo: trailingAnchor),
+
+            image.topAnchor.constraint(equalTo: clip.topAnchor),
+            image.bottomAnchor.constraint(equalTo: clip.bottomAnchor),
+            image.leadingAnchor.constraint(equalTo: clip.leadingAnchor),
+            image.widthAnchor.constraint(equalToConstant: Self.imageWidth),
+
+            textContainer.topAnchor.constraint(equalTo: clip.topAnchor),
+            textContainer.bottomAnchor.constraint(equalTo: clip.bottomAnchor),
+            textContainer.leadingAnchor.constraint(equalTo: image.trailingAnchor),
+            textContainer.trailingAnchor.constraint(equalTo: clip.trailingAnchor),
+
+            texts.topAnchor.constraint(equalTo: textContainer.topAnchor, constant: 10),
+            texts.bottomAnchor.constraint(equalTo: textContainer.bottomAnchor, constant: -10),
+            texts.leadingAnchor.constraint(equalTo: textContainer.leadingAnchor, constant: 9),
+            texts.trailingAnchor.constraint(equalTo: textContainer.trailingAnchor, constant: -11),
+            heightAnchor.constraint(greaterThanOrEqualToConstant: 96)
         ])
 
-        // Un seul élément VoiceOver : titre, date, lieu, puis l'état d'inscription.
+        // Un seul élément VoiceOver : état d'inscription, titre, date, lieu.
         isAccessibilityElement = true
         accessibilityTraits = .button
-        accessibilityLabel = [event.title, event.startDateFormatted, Self.placeText(for: event), "home_my_events_badge_a11y".localized]
+        accessibilityLabel = ["home_my_events_badge_a11y".localized, event.title, event.startDateFormatted, placeText]
             .filter { !$0.isEmpty }
             .joined(separator: ". ")
         accessibilityIdentifier = "home_my_event_\(event.uid)"
@@ -102,34 +129,74 @@ final class HomeMyEventCardView: UIControl {
         didSet { alpha = isHighlighted ? 0.7 : 1 }
     }
 
+    /// Photo de l'événement ; sans photo (ou en cas d'échec de chargement), un fond teinté avec un pictogramme.
+    private static func makeImageView(for event: EntourageEvent) -> UIImageView {
+        let image = UIImageView()
+        image.contentMode = .scaleAspectFill
+        image.clipsToBounds = true
+        image.backgroundColor = MyEventsStyle.imageTint
+        image.isUserInteractionEnabled = false
+        image.isAccessibilityElement = false
+        let fallback = placeholderIcon()
+        func showFallback() {
+            image.contentMode = .center
+            image.image = fallback
+        }
+        if let url = (event.metadata?.portrait_url ?? event.metadata?.landscape_url).flatMap({ $0.isEmpty ? nil : URL(string: $0) }) {
+            image.sd_setImage(with: url) { img, error, _, _ in
+                if error != nil || img == nil { showFallback() }
+            }
+        } else {
+            showFallback()
+        }
+        return image
+    }
+
+    private static func placeholderIcon() -> UIImage? {
+        let config = UIImage.SymbolConfiguration(pointSize: 30, weight: .regular)
+        return UIImage(systemName: "calendar", withConfiguration: config)?
+            .withTintColor(MyEventsStyle.orange.withAlphaComponent(0.7), renderingMode: .alwaysOriginal)
+    }
+
     private static func detailLabel(_ text: String) -> UILabel {
         let label = UILabel()
         label.text = text
-        label.font = UIFontMetrics(forTextStyle: .caption1).scaledFont(for: ApplicationTheme.getFontNunitoRegular(size: 12))
+        label.font = UIFontMetrics(forTextStyle: .caption2).scaledFont(for: ApplicationTheme.getFontNunitoRegular(size: 10))
         label.adjustsFontForContentSizeCategory = true
-        label.textColor = UIColor(hexString: "#6D6C6C")
+        label.textColor = MyEventsStyle.muted
         label.numberOfLines = 2
         return label
     }
 
+    /// Pastille verte « ✓ Inscrit » (fond #DEF1E8, texte #208054).
     private static func registeredBadge() -> UIView {
-        let green = UIColor(named: "green_middle") ?? .appGreenLogout
+        let check = UIImageView(image: UIImage(systemName: "checkmark",
+                                               withConfiguration: UIImage.SymbolConfiguration(pointSize: 8, weight: .heavy)))
+        check.tintColor = MyEventsStyle.badgeText
+        check.contentMode = .scaleAspectFit
+        check.setContentHuggingPriority(.required, for: .horizontal)
+
         let label = UILabel()
         label.text = "home_my_events_badge".localized
-        label.font = UIFontMetrics(forTextStyle: .caption1).scaledFont(for: ApplicationTheme.getFontNunitoBold(size: 11))
+        label.font = UIFontMetrics(forTextStyle: .caption2).scaledFont(for: ApplicationTheme.getFontNunitoBold(size: 10))
         label.adjustsFontForContentSizeCategory = true
-        label.textColor = green
-        label.translatesAutoresizingMaskIntoConstraints = false
+        label.textColor = MyEventsStyle.badgeText
+
+        let content = UIStackView(arrangedSubviews: [check, label])
+        content.axis = .horizontal
+        content.alignment = .center
+        content.spacing = 3
+        content.translatesAutoresizingMaskIntoConstraints = false
 
         let badge = UIView()
-        badge.backgroundColor = UIColor(named: "green_light") ?? .appBeigeLighter
+        badge.backgroundColor = MyEventsStyle.badgeBackground
         badge.layer.cornerRadius = 10
-        badge.addSubview(label)
+        badge.addSubview(content)
         NSLayoutConstraint.activate([
-            label.topAnchor.constraint(equalTo: badge.topAnchor, constant: 3),
-            label.bottomAnchor.constraint(equalTo: badge.bottomAnchor, constant: -3),
-            label.leadingAnchor.constraint(equalTo: badge.leadingAnchor, constant: 8),
-            label.trailingAnchor.constraint(equalTo: badge.trailingAnchor, constant: -8)
+            content.topAnchor.constraint(equalTo: badge.topAnchor, constant: 2),
+            content.bottomAnchor.constraint(equalTo: badge.bottomAnchor, constant: -2),
+            content.leadingAnchor.constraint(equalTo: badge.leadingAnchor, constant: 7),
+            content.trailingAnchor.constraint(equalTo: badge.trailingAnchor, constant: -7)
         ])
         return badge
     }
@@ -144,6 +211,7 @@ final class HomeMyEventsCell: UITableViewCell {
     var onProposeEventTapped: (() -> Void)?
 
     private let ui_title = UILabel()
+    private let ui_see_all = UIButton(type: .system)
     private let ui_content = UIStackView()
     private var events = [Event]()
 
@@ -169,16 +237,30 @@ final class HomeMyEventsCell: UITableViewCell {
         ui_title.numberOfLines = 0
         ui_title.accessibilityTraits = .header
 
+        // Lien « Tout voir » à droite du titre (affiché seulement quand il y a des événements).
+        ui_see_all.setTitle("home_my_events_see_all".localized, for: .normal)
+        ui_see_all.setTitleColor(MyEventsStyle.orange, for: .normal)
+        ui_see_all.titleLabel?.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(for: ApplicationTheme.getFontQuickSandBold(size: 13))
+        ui_see_all.titleLabel?.adjustsFontForContentSizeCategory = true
+        ui_see_all.setContentHuggingPriority(.required, for: .horizontal)
+        ui_see_all.setContentCompressionResistancePriority(.required, for: .horizontal)
+        ui_see_all.accessibilityIdentifier = "home_my_events_see_all"
+        ui_see_all.addTarget(self, action: #selector(seeEventsTapped), for: .touchUpInside)
+
         ui_content.axis = .vertical
 
+        let titleRow = UIStackView(arrangedSubviews: [ui_title, ui_see_all])
+        titleRow.axis = .horizontal
+        titleRow.alignment = .firstBaseline
+        titleRow.spacing = 12
         let titleContainer = UIView()
-        ui_title.translatesAutoresizingMaskIntoConstraints = false
-        titleContainer.addSubview(ui_title)
+        titleRow.translatesAutoresizingMaskIntoConstraints = false
+        titleContainer.addSubview(titleRow)
         NSLayoutConstraint.activate([
-            ui_title.topAnchor.constraint(equalTo: titleContainer.topAnchor),
-            ui_title.bottomAnchor.constraint(equalTo: titleContainer.bottomAnchor),
-            ui_title.leadingAnchor.constraint(equalTo: titleContainer.leadingAnchor, constant: 20),
-            ui_title.trailingAnchor.constraint(equalTo: titleContainer.trailingAnchor, constant: -20)
+            titleRow.topAnchor.constraint(equalTo: titleContainer.topAnchor),
+            titleRow.bottomAnchor.constraint(equalTo: titleContainer.bottomAnchor),
+            titleRow.leadingAnchor.constraint(equalTo: titleContainer.leadingAnchor, constant: 20),
+            titleRow.trailingAnchor.constraint(equalTo: titleContainer.trailingAnchor, constant: -20)
         ])
 
         let stack = UIStackView(arrangedSubviews: [titleContainer, ui_content])
@@ -194,9 +276,10 @@ final class HomeMyEventsCell: UITableViewCell {
         ])
     }
 
-    /// Liste vide : état vide (illustration, accroche, deux actions) ; sinon, toutes les cartes en défilement horizontal.
+    /// Liste vide : état vide (illustration, accroche, explication, deux actions) ; sinon, toutes les cartes en défilement horizontal.
     func configure(events newEvents: [Event]) {
         events = newEvents
+        ui_see_all.isHidden = newEvents.isEmpty
         ui_content.arrangedSubviews.forEach { $0.removeFromSuperview() }
         ui_content.addArrangedSubview(newEvents.isEmpty ? makeEmptyState() : makeCarousel(events: newEvents))
     }
@@ -210,7 +293,7 @@ final class HomeMyEventsCell: UITableViewCell {
 
         let cards = UIStackView()
         cards.axis = .horizontal
-        cards.spacing = 12
+        cards.spacing = 10
         cards.alignment = .fill
         cards.translatesAutoresizingMaskIntoConstraints = false
         for (index, event) in events.enumerated() {
@@ -240,38 +323,75 @@ final class HomeMyEventsCell: UITableViewCell {
     // MARK: - État vide
 
     private func makeEmptyState() -> UIView {
-        let illustration = UIImageView(image: UIImage(named: "ic_big_event_empty"))
+        let illustration = UIImageView(image: Self.emptyIllustration())
         illustration.contentMode = .scaleAspectFit
         illustration.isAccessibilityElement = false
-        illustration.heightAnchor.constraint(equalToConstant: 90).isActive = true
+        illustration.translatesAutoresizingMaskIntoConstraints = false
+        illustration.widthAnchor.constraint(equalToConstant: 64).isActive = true
+        illustration.heightAnchor.constraint(equalToConstant: 64).isActive = true
 
         let tagline = UILabel()
         tagline.text = "home_my_events_empty_tagline".localized
-        tagline.font = UIFontMetrics(forTextStyle: .headline).scaledFont(for: ApplicationTheme.getFontQuickSandBold(size: 16))
+        tagline.font = UIFontMetrics(forTextStyle: .subheadline).scaledFont(for: ApplicationTheme.getFontQuickSandBold(size: 15))
         tagline.adjustsFontForContentSizeCategory = true
-        tagline.textColor = UIColor(hexString: "#1A1A1A")
+        tagline.textColor = MyEventsStyle.ink
         tagline.textAlignment = .center
         tagline.numberOfLines = 0
 
-        let primary = makeButton(title: "home_my_events_cta_discover".localized, isPrimary: true, action: #selector(seeEventsTapped))
-        let secondary = makeButton(title: "home_my_events_cta_propose".localized, isPrimary: false, action: #selector(proposeEventTapped))
+        let subtitle = UILabel()
+        subtitle.text = "home_my_events_empty_subtitle".localized
+        subtitle.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(for: ApplicationTheme.getFontNunitoRegular(size: 13))
+        subtitle.adjustsFontForContentSizeCategory = true
+        subtitle.textColor = MyEventsStyle.muted
+        subtitle.textAlignment = .center
+        subtitle.numberOfLines = 0
 
-        let stack = UIStackView(arrangedSubviews: [illustration, tagline, primary, secondary])
+        let primary = UIButton(type: .system)
+        primary.setTitle("home_my_events_cta_discover".localized, for: .normal)
+        primary.titleLabel?.font = ApplicationTheme.getFontQuickSandBold(size: 14)
+        primary.titleLabel?.adjustsFontForContentSizeCategory = true
+        primary.backgroundColor = .appOrange
+        primary.setTitleColor(.white, for: .normal)
+        primary.layer.cornerRadius = 22
+        primary.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+        primary.addTarget(self, action: #selector(seeEventsTapped), for: .touchUpInside)
+
+        // CTA secondaire : simple lien orange, comme dans la maquette.
+        let secondary = UIButton(type: .system)
+        secondary.setTitle("home_my_events_cta_propose".localized, for: .normal)
+        secondary.setTitleColor(MyEventsStyle.orange, for: .normal)
+        secondary.titleLabel?.font = ApplicationTheme.getFontNunitoBold(size: 13)
+        secondary.titleLabel?.adjustsFontForContentSizeCategory = true
+        secondary.heightAnchor.constraint(greaterThanOrEqualToConstant: 36).isActive = true
+        secondary.addTarget(self, action: #selector(proposeEventTapped), for: .touchUpInside)
+
+        // L'illustration reste centrée malgré l'alignement `fill` de la pile.
+        let illustrationRow = UIView()
+        illustrationRow.addSubview(illustration)
+        NSLayoutConstraint.activate([
+            illustration.topAnchor.constraint(equalTo: illustrationRow.topAnchor),
+            illustration.bottomAnchor.constraint(equalTo: illustrationRow.bottomAnchor),
+            illustration.centerXAnchor.constraint(equalTo: illustrationRow.centerXAnchor)
+        ])
+
+        let stack = UIStackView(arrangedSubviews: [illustrationRow, tagline, subtitle, primary, secondary])
         stack.axis = .vertical
-        stack.spacing = 12
-        stack.setCustomSpacing(16, after: tagline)
+        stack.alignment = .fill
+        stack.spacing = 6
+        stack.setCustomSpacing(10, after: illustrationRow)
+        stack.setCustomSpacing(14, after: subtitle)
+        stack.setCustomSpacing(8, after: primary)
         stack.translatesAutoresizingMaskIntoConstraints = false
 
-        // Carte au liseré des cartes de la home (outils solidaires, accès « Pour vous aujourd'hui »).
+        // Carte aux angles arrondis à 20 pt et à l'ombre orangée de la maquette.
         let card = UIView()
         card.backgroundColor = .white
-        card.layer.cornerRadius = 16
-        card.layer.borderColor = UIColor.appBeige.cgColor
-        card.layer.borderWidth = 1
+        card.layer.cornerRadius = 20
+        MyEventsStyle.applyShadow(to: card.layer, alpha: 0.22)
         card.addSubview(stack)
         NSLayoutConstraint.activate([
-            stack.topAnchor.constraint(equalTo: card.topAnchor, constant: 20),
-            stack.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -20),
+            stack.topAnchor.constraint(equalTo: card.topAnchor, constant: 16),
+            stack.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -16),
             stack.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 20),
             stack.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -20)
         ])
@@ -279,33 +399,45 @@ final class HomeMyEventsCell: UITableViewCell {
         let container = UIView()
         card.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(card)
+        // Marges verticales : l'ombre de la carte ne doit pas être rognée.
         NSLayoutConstraint.activate([
-            card.topAnchor.constraint(equalTo: container.topAnchor),
-            card.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+            card.topAnchor.constraint(equalTo: container.topAnchor, constant: 6),
+            card.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -6),
             card.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 20),
             card.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -20)
         ])
         return container
     }
 
-    private func makeButton(title: String, isPrimary: Bool, action: Selector) -> UIButton {
-        let button = UIButton(type: .system)
-        button.setTitle(title, for: .normal)
-        button.titleLabel?.font = ApplicationTheme.getFontQuickSandBold(size: 14)
-        button.titleLabel?.adjustsFontForContentSizeCategory = true
-        button.layer.cornerRadius = 25
-        button.heightAnchor.constraint(greaterThanOrEqualToConstant: 50).isActive = true
-        if isPrimary {
-            button.backgroundColor = .appOrange
-            button.setTitleColor(.white, for: .normal)
-        } else {
-            button.backgroundColor = .white
-            button.setTitleColor(.appOrange, for: .normal)
-            button.layer.borderColor = UIColor.appOrange.cgColor
-            button.layer.borderWidth = 1
+    /// Calendrier stylisé de la maquette « Home — Mes événements (vide) » (viewBox 96×96), dessiné en code.
+    private static func emptyIllustration() -> UIImage {
+        let side: CGFloat = 96
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: side, height: side))
+        return renderer.image { _ in
+            func fill(_ hex: String, alpha: CGFloat = 1, _ path: UIBezierPath) {
+                UIColor(hexString: hex).withAlphaComponent(alpha).setFill()
+                path.fill()
+            }
+            func rounded(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ r: CGFloat) -> UIBezierPath {
+                UIBezierPath(roundedRect: CGRect(x: x, y: y, width: w, height: h), cornerRadius: r)
+            }
+            fill("#FFF5EB", UIBezierPath(ovalIn: CGRect(x: 4, y: 4, width: 88, height: 88)))
+            fill("#FFEADC", rounded(22, 28, 52, 42, 8))
+            fill("#FF9739", rounded(22, 28, 52, 14, 8))
+            fill("#FF9739", UIBezierPath(rect: CGRect(x: 22, y: 38, width: 52, height: 4)))
+            for x: CGFloat in [30, 44, 58] { fill("#FF9739", alpha: 0.4, rounded(x, 50, 8, 6, 2)) }
+            for x: CGFloat in [30, 44] { fill("#FF9739", alpha: 0.25, rounded(x, 62, 8, 6, 2)) }
+            fill("#222222", alpha: 0.25, rounded(34, 22, 4, 12, 2))
+            fill("#222222", alpha: 0.25, rounded(58, 22, 4, 12, 2))
+            fill("#FFC849", UIBezierPath(ovalIn: CGRect(x: 68, y: 26, width: 8, height: 8)))
+            let spark = UIBezierPath()
+            spark.move(to: CGPoint(x: 72, y: 26)); spark.addLine(to: CGPoint(x: 72, y: 34))
+            spark.move(to: CGPoint(x: 68, y: 30)); spark.addLine(to: CGPoint(x: 76, y: 30))
+            spark.lineWidth = 1.5
+            spark.lineCapStyle = .round
+            UIColor.white.setStroke()
+            spark.stroke()
         }
-        button.addTarget(self, action: action, for: .touchUpInside)
-        return button
     }
 
     @objc private func seeEventsTapped() { onSeeEventsTapped?() }
