@@ -330,6 +330,10 @@ final class StubBackend {
         let items = request.url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false) }?.queryItems ?? []
         let page = items.first { $0.name == "page" }?.value.flatMap(Int.init) ?? 1
         let filtered = !(items.first { $0.name == "interest_list" }?.value ?? "").isEmpty
+        if outingsScenario == .zoneMany {
+            guard page == 1, !filtered else { return [] }
+            return Self.fakeZoneOutings
+        }
         if outingsScenario == .many {
             switch page {
             case 1: return Self.fakeOutings(ids: 811...820)
@@ -339,7 +343,7 @@ final class StubBackend {
         }
         guard page == 1 else { return [] }
         switch outingsScenario {
-        case .none, .many: return []
+        case .none, .many, .zoneMany: return []
         case .zoneOnly where filtered: return []
         case .interests, .zoneOnly: return Self.fakeOutings
         }
@@ -352,6 +356,15 @@ final class StubBackend {
     ].map { (id, title, online, start) -> [String: Any] in
         ["id": id, "uuid": "uitest-outing-\(id)", "uuid_v2": "uitest-outing-\(id)", "status": "open",
          "title": title, "online": online, "metadata": ["starts_at": start]]
+    }
+
+    /// Scénario `zone_many` : 8 événements aux dates mélangées. Les 5 plus proches : 834, 832, 836, 837, 838 (dans cet ordre).
+    static let fakeZoneOutings: [[String: Any]] = [
+        (831, "2026-12-20"), (832, "2026-12-09"), (833, "2026-12-18"), (834, "2026-12-08"),
+        (835, "2026-12-25"), (836, "2026-12-10"), (837, "2026-12-11"), (838, "2026-12-12")
+    ].map { (id, day) -> [String: Any] in
+        ["id": id, "uuid": "uitest-outing-\(id)", "uuid_v2": "uitest-outing-\(id)", "status": "open",
+         "title": "Événement \(id)", "online": false, "metadata": ["starts_at": "\(day)T10:00:00.000+0000"]]
     }
 
     /// Événements en présentiel, un par identifiant (scénario `many`).
@@ -547,6 +560,8 @@ enum OutingsScenario: String {
     case zoneOnly = "zone_only"
     /// Plus d'une page : 10 événements sur la page 1 (811 à 820), 2 sur la page 2 (821 et 822), rien ensuite.
     case many
+    /// Aucun événement avec les intérêts, 8 événements dans la zone, dates mélangées (831 à 838) : le repli n'en garde que les 5 plus proches.
+    case zoneMany = "zone_many"
 }
 
 /// `URLProtocol` qui redirige tout vers `StubBackend`. À installer via `NetworkManager.setProtocolClasses`.

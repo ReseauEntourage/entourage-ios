@@ -38,6 +38,9 @@ final class OnboardingEndUITests: UITestCase {
         return all[(tab + 1)...].filter { $0.signature == "GET outings" }
     }
 
+    /// L'onglet « Événements » de la barre d'onglets est celui qui est sélectionné.
+    private var isEventsTabSelected: Bool { app.tabBars.firstMatch.exists && app.tabBars.buttons["Événements"].isSelected }
+
     private func waitForEventsTabList() {
         let deadline = Date().addingTimeInterval(20)
         while eventsTabOutings.isEmpty && Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(0.3)) }
@@ -68,6 +71,7 @@ final class OnboardingEndUITests: UITestCase {
         assertOutingsScreen()
         step("Tap sur « Voir tous les événements »", settle: 2) { app.buttons["Voir tous les événements"].tap() }
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 20), "Retour sur l'app principale")
+        XCTAssertTrue(isEventsTabSelected, "Le bouton principal ouvre l'onglet Événements")
 
         waitForEventsTabList()
         XCTAssertFalse(eventsTabOutings.contains { $0.query.contains("interest_list") }, "L'onglet Événements ne doit pas filtrer : \(eventsTabOutings.map(\.query))")
@@ -86,7 +90,7 @@ final class OnboardingEndUITests: UITestCase {
         }
         XCTAssertTrue(sentRequests.contains { $0.signature == "GET outings/801" }, "La fiche de l'événement 801 est chargée : \(sentRequests.map(\.signature))")
         XCTAssertFalse(app.tabBars.firstMatch.exists, "L'onboarding reste ouvert : seuls le lien d'accueil et la croix ramènent à la home")
-        XCTAssertTrue(eventsTabOutings.isEmpty, "La liste filtrée ne s'ouvre pas : \(sentRequests.map(\.signature))")
+        XCTAssertFalse(isEventsTabSelected, "La liste filtrée ne s'ouvre pas : \(sentRequests.map(\.signature))")
     }
 
     func testCloseButtonGoesHomeWithoutAnyCta() {
@@ -95,7 +99,8 @@ final class OnboardingEndUITests: UITestCase {
         step("Tap sur la croix", settle: 2) { element("onboarding_outings_end_close").tap() }
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 20), "Retour à l'accueil")
         RunLoop.current.run(until: Date().addingTimeInterval(3))
-        XCTAssertTrue(eventsTabOutings.isEmpty, "L'onglet Événements ne doit pas s'ouvrir : \(sentRequests.map(\.signature))")
+        XCTAssertTrue(app.tabBars.buttons["Accueil"].isSelected, "On arrive sur l'accueil")
+        XCTAssertFalse(isEventsTabSelected, "L'onglet Événements ne doit pas s'ouvrir : \(sentRequests.map(\.signature))")
     }
 
     func testLaterGoesHomeWithoutAnyCta() {
@@ -104,7 +109,8 @@ final class OnboardingEndUITests: UITestCase {
         step("Tap sur « Aller à la page d'accueil »", settle: 2) { app.buttons["Aller à la page d'accueil"].tap() }
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 20), "Retour à l'accueil")
         RunLoop.current.run(until: Date().addingTimeInterval(3))
-        XCTAssertTrue(eventsTabOutings.isEmpty, "L'onglet Événements ne doit pas s'ouvrir : \(sentRequests.map(\.signature))")
+        XCTAssertTrue(app.tabBars.buttons["Accueil"].isSelected, "On arrive sur l'accueil")
+        XCTAssertFalse(isEventsTabSelected, "L'onglet Événements ne doit pas s'ouvrir : \(sentRequests.map(\.signature))")
     }
 
     // MARK: - Pagination
@@ -176,12 +182,172 @@ final class OnboardingEndUITests: UITestCase {
         screenshot("both_actions seul")
     }
 
-    /// Précaire : l'ordre historique est conservé (both_actions d'abord) et l'appel d'événements reste sauté.
-    func testPrecaireKeepsBothActionsAndSkipsTheEventsCall() {
+    /// EN-9896 : le précaire suit la même priorité que les autres profils (outings avant both_actions) et voit les événements.
+    func testPrecaireWithOutingsAndBothActionsSeesTheEventsScreen() {
         launchEnd(involvements: "both_actions,outings", interests: "sport", outings: "interests", profile: "precaire")
+        assertOutingsScreen()
+        XCTAssertTrue(eventCards.allSatisfy { $0.waitForExistence(timeout: 5) }, "Une card par événement")
+        XCTAssertFalse(app.buttons["Faire ma première demande"].exists, "Pas le CTA both_actions")
+        XCTAssertEqual(getOutings().count, 1, "Les événements sont chargés pour un précaire : \(sentRequests.map(\.signature))")
+        screenshot("Précaire outings + both_actions : écran événements")
+    }
+
+    /// Précaire sans outings : both_actions inchangé (« Faire ma première demande », « Me le rappeler plus tard »).
+    func testPrecaireWithBothActionsOnlyKeepsTheHelpScreen() {
+        launchEnd(involvements: "both_actions", interests: "sport", outings: "interests", profile: "precaire")
         XCTAssertTrue(app.buttons["Faire ma première demande"].waitForExistence(timeout: 15))
         XCTAssertTrue(app.buttons["Me le rappeler plus tard"].exists)
-        XCTAssertTrue(getOutings().isEmpty, "Aucun appel d'événements pour un précaire : \(sentRequests.map(\.signature))")
-        screenshot("Précaire both_actions + outings")
+        XCTAssertFalse(element("onboarding_outings_end_close").exists)
+        screenshot("Précaire both_actions seul")
     }
+
+    // MARK: - Matrice : type d'inscrit × configuration de l'écran de fin
+    //
+    // Les types d'inscrit qui arrivent sur cet écran (riverain = offrir de l'aide, isolé et précaire = demander de l'aide ;
+    // l'association n'y passe jamais : son parcours se termine par la présentation de l'association, voir OnboardingJourneyUITests)
+    // × les configurations d'involvements et d'événements. Une capture par cellule : test-screenshots/Matrice_<type>_<configuration>/.
+
+    private func assertEvents(_ shown: [Int], absent: [Int] = [], calls: Int, file: StaticString = #filePath, line: UInt = #line) {
+        assertOutingsScreen(file: file, line: line)
+        for id in shown { XCTAssertTrue(element("onboarding_outings_end_event_\(id)").waitForExistence(timeout: 8), "Card \(id)", file: file, line: line) }
+        for id in absent { XCTAssertFalse(element("onboarding_outings_end_event_\(id)").exists, "La card \(id) ne doit pas apparaître", file: file, line: line) }
+        XCTAssertEqual(getOutings().count, calls, "Appels GET outings : \(getOutings().map(\.query))", file: file, line: line)
+        if !absent.isEmpty {
+            // Repli plafonné : les 5 plus proches, du plus proche au plus lointain.
+            let ys = shown.map { element("onboarding_outings_end_event_\($0)").frame.minY }
+            XCTAssertEqual(ys, ys.sorted(), "Ordre par date croissante", file: file, line: line)
+        }
+    }
+
+    private func assertNoEventScreen(file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(app.staticTexts["Pas d’événements près de chez vous ? Créez le vôtre !"].waitForExistence(timeout: 15), file: file, line: line)
+        XCTAssertFalse(element("onboarding_outings_end_close").exists, file: file, line: line)
+        XCTAssertTrue(eventCards.allSatisfy { !$0.exists }, file: file, line: line)
+    }
+
+    /// Écran both_actions : un profil qui demande de l'aide (isolé, précaire) voit « Faire ma première demande » et « Me le rappeler plus tard » ;
+    /// un profil qui offre (riverain, association) voit « Faire ma première action solidaire », sans lien de report.
+    private func assertHelpScreen(asking: Bool, file: StaticString = #filePath, line: UInt = #line) {
+        let cta = asking ? "Faire ma première demande" : "Faire ma première action solidaire"
+        XCTAssertTrue(app.buttons[cta].waitForExistence(timeout: 15), "Écran both_actions : « \(cta) »", file: file, line: line)
+        XCTAssertEqual(app.buttons["Me le rappeler plus tard"].exists, asking, "Lien de report réservé aux profils qui demandent de l'aide", file: file, line: line)
+        XCTAssertFalse(element("onboarding_outings_end_close").exists, file: file, line: line)
+    }
+
+    private func assertTitle(_ title: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 15), "Titre « \(title) »", file: file, line: line)
+        XCTAssertFalse(element("onboarding_outings_end_close").exists, file: file, line: line)
+    }
+
+    private func matrixCell(profile: String, involvements: String, outings: String, check: () -> Void) {
+        launchEnd(involvements: involvements, interests: "sport", outings: outings, profile: profile)
+        // Laisse le premier écran se charger avant de vérifier (le titre varie selon la cellule).
+        _ = app.buttons.firstMatch.waitForExistence(timeout: 15)
+        check()
+        screenshot("Écran de fin", settle: 1)
+    }
+
+    func testMatrice_Riverain_OutingsAvecEvenementsDesInterets() {
+        matrixCell(profile: "riverain", involvements: "outings", outings: "interests") { assertEvents([801, 802, 803], calls: 1) }
+    }
+
+    func testMatrice_Riverain_OutingsRepliZoneMoinsDe5() {
+        matrixCell(profile: "riverain", involvements: "outings", outings: "zone_only") { assertEvents([801, 802, 803], calls: 2) }
+    }
+
+    func testMatrice_Riverain_OutingsRepliZonePlusDe5() {
+        matrixCell(profile: "riverain", involvements: "outings", outings: "zone_many") { assertEvents([834, 832, 836, 837, 838], absent: [831, 833, 835], calls: 2) }
+    }
+
+    func testMatrice_Riverain_OutingsSansEvenement() {
+        matrixCell(profile: "riverain", involvements: "outings", outings: "none") { assertNoEventScreen() }
+    }
+
+    func testMatrice_Riverain_OutingsEtBothActions() {
+        matrixCell(profile: "riverain", involvements: "both_actions,outings", outings: "interests") { assertEvents([801, 802, 803], calls: 1); XCTAssertFalse(app.buttons["Faire ma première action solidaire"].exists || app.buttons["Faire ma première demande"].exists, "Pas le CTA both_actions") }
+    }
+
+    func testMatrice_Riverain_BothActionsSeul() {
+        matrixCell(profile: "riverain", involvements: "both_actions", outings: "interests") { assertHelpScreen(asking: false) }
+    }
+
+    func testMatrice_Riverain_RessourcesSeules() {
+        matrixCell(profile: "riverain", involvements: "resources", outings: "interests") { assertTitle("Vous êtes maintenant prêt(e) à vous engager !") }
+    }
+
+    func testMatrice_Riverain_GroupesSeuls() {
+        matrixCell(profile: "riverain", involvements: "neighborhoods", outings: "interests") { assertTitle("C'est parti ! Présentez-vous à vos voisins") }
+    }
+
+    func testMatrice_Isole_OutingsAvecEvenementsDesInterets() {
+        matrixCell(profile: "isolated", involvements: "outings", outings: "interests") { assertEvents([801, 802, 803], calls: 1) }
+    }
+
+    func testMatrice_Isole_OutingsRepliZoneMoinsDe5() {
+        matrixCell(profile: "isolated", involvements: "outings", outings: "zone_only") { assertEvents([801, 802, 803], calls: 2) }
+    }
+
+    func testMatrice_Isole_OutingsRepliZonePlusDe5() {
+        matrixCell(profile: "isolated", involvements: "outings", outings: "zone_many") { assertEvents([834, 832, 836, 837, 838], absent: [831, 833, 835], calls: 2) }
+    }
+
+    func testMatrice_Isole_OutingsSansEvenement() {
+        matrixCell(profile: "isolated", involvements: "outings", outings: "none") { assertNoEventScreen() }
+    }
+
+    func testMatrice_Isole_OutingsEtBothActions() {
+        matrixCell(profile: "isolated", involvements: "both_actions,outings", outings: "interests") { assertEvents([801, 802, 803], calls: 1); XCTAssertFalse(app.buttons["Faire ma première action solidaire"].exists || app.buttons["Faire ma première demande"].exists, "Pas le CTA both_actions") }
+    }
+
+    func testMatrice_Isole_BothActionsSeul() {
+        matrixCell(profile: "isolated", involvements: "both_actions", outings: "interests") { assertHelpScreen(asking: true) }
+    }
+
+    func testMatrice_Isole_RessourcesSeules() {
+        matrixCell(profile: "isolated", involvements: "resources", outings: "interests") { assertTitle("Vous êtes maintenant prêt(e) à vous engager !") }
+    }
+
+    func testMatrice_Isole_GroupesSeuls() {
+        matrixCell(profile: "isolated", involvements: "neighborhoods", outings: "interests") { assertTitle("C'est parti ! Présentez-vous à vos voisins") }
+    }
+
+    func testMatrice_Precaire_OutingsAvecEvenementsDesInterets() {
+        matrixCell(profile: "precaire", involvements: "outings", outings: "interests") { assertEvents([801, 802, 803], calls: 1) }
+    }
+
+    func testMatrice_Precaire_OutingsRepliZoneMoinsDe5() {
+        matrixCell(profile: "precaire", involvements: "outings", outings: "zone_only") { assertEvents([801, 802, 803], calls: 2) }
+    }
+
+    func testMatrice_Precaire_OutingsRepliZonePlusDe5() {
+        matrixCell(profile: "precaire", involvements: "outings", outings: "zone_many") { assertEvents([834, 832, 836, 837, 838], absent: [831, 833, 835], calls: 2) }
+    }
+
+    func testMatrice_Precaire_OutingsSansEvenement() {
+        matrixCell(profile: "precaire", involvements: "outings", outings: "none") { assertNoEventScreen() }
+    }
+
+    func testMatrice_Precaire_OutingsEtBothActions() {
+        matrixCell(profile: "precaire", involvements: "both_actions,outings", outings: "interests") { assertEvents([801, 802, 803], calls: 1); XCTAssertFalse(app.buttons["Faire ma première action solidaire"].exists || app.buttons["Faire ma première demande"].exists, "Pas le CTA both_actions") }
+    }
+
+    func testMatrice_Precaire_BothActionsSeul() {
+        matrixCell(profile: "precaire", involvements: "both_actions", outings: "interests") { assertHelpScreen(asking: true) }
+    }
+
+    func testMatrice_Precaire_RessourcesSeules() {
+        matrixCell(profile: "precaire", involvements: "resources", outings: "interests") { assertTitle("Vous êtes maintenant prêt(e) à vous engager !") }
+    }
+
+    func testMatrice_Precaire_GroupesSeuls() {
+        matrixCell(profile: "precaire", involvements: "neighborhoods", outings: "interests") { assertTitle("C'est parti ! Présentez-vous à vos voisins") }
+    }
+
+
+
+
+
+
+
+
 }

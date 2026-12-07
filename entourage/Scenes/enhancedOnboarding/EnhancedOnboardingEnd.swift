@@ -49,11 +49,8 @@ class EnhancedOnboardingEnd:UIViewController{
         ui_btn_remind_later.addTarget(self, action: #selector(onRemindLaterClick), for: .touchUpInside)
         
         AnalyticsLoggerManager.logEvent(name: onboarding_end_view)
-        if EnhancedOnboardingConfiguration.shared.preference != "contribution" {
-            loadEvents()
-        } else {
-            self.configureOnboardingEndView()
-        }
+        // Tous profils, précaire compris (EN-9896) : la priorité des événements s'applique à tous, comme sur Android.
+        loadEvents()
     }
     
     /// Chargement en trois temps (intérêts, puis toute la zone, puis aucun) ; les pages suivantes arrivent en arrière-plan.
@@ -137,7 +134,8 @@ class EnhancedOnboardingEnd:UIViewController{
          var buttonTitleKey = "enhanced_onboarding_button_title_event"
          
          // Être-entouré/préca solicite une demande ; riverain donne une contribution : wording et destination diffèrent.
-         let isPreca = EnhancedOnboardingConfiguration.shared.preference == "contribution"
+         // Profil qui sollicite : préférence « contribution » ou personne isolée (même règle qu'Android, `isAskingProfile`).
+         let isPreca = EnhancedOnboardingConfiguration.shared.isPrecaire
          let category = OnboardingEndScreenResolver.resolve(involvements: choicesManager.involvements, isPreca: isPreca, haveEvents: haveEvents)
          switch category {
          case .bothActions:
