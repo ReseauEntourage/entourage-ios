@@ -350,4 +350,28 @@ final class OnboardingEndUITests: UITestCase {
 
 
 
+
+    func testMatrice_Riverain_OutingsBothActionsEtRessources() {
+        matrixCell(profile: "riverain", involvements: "resources,both_actions,outings", outings: "interests") { assertEvents([801, 802, 803], calls: 1) }
+    }
+
+    func testMatrice_Riverain_BothActionsEtRessources() {
+        matrixCell(profile: "riverain", involvements: "resources,both_actions", outings: "interests") { assertHelpScreen(asking: false) }
+    }
+
+    func testMatrice_Isole_OutingsBothActionsEtRessources() {
+        matrixCell(profile: "isolated", involvements: "resources,both_actions,outings", outings: "interests") { assertEvents([801, 802, 803], calls: 1) }
+    }
+
+    func testMatrice_Isole_BothActionsEtRessources() {
+        matrixCell(profile: "isolated", involvements: "resources,both_actions", outings: "interests") { assertHelpScreen(asking: true) }
+    }
+
+    func testMatrice_Precaire_OutingsBothActionsEtRessources() {
+        matrixCell(profile: "precaire", involvements: "resources,both_actions,outings", outings: "interests") { assertEvents([801, 802, 803], calls: 1) }
+    }
+
+    func testMatrice_Precaire_BothActionsEtRessources() {
+        matrixCell(profile: "precaire", involvements: "resources,both_actions", outings: "interests") { assertHelpScreen(asking: true) }
+    }
 }
