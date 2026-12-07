@@ -112,11 +112,33 @@ final class OnboardingEventsLoaderTests: XCTestCase {
         XCTAssertEqual(result.calls.map(\.page), [1, 2])
     }
 
-    func testPaginationAfterFallbackIsUnfiltered() throws {
-        let result = run(interests: ["sport"], filtered: [1: []],
-                         unfiltered: [1: try events(3), 2: try events(1, startingAt: 4)])
-        XCTAssertEqual(result.next.map(\.count), [1])
-        XCTAssertEqual(result.calls, [Call(page: 1, interests: ["sport"]), Call(page: 1, interests: []), Call(page: 2, interests: [])])
+    /// Événements dont le numéro donne le jour de début (`id` = jour du mois de décembre 2026).
+    private func datedEvents(_ days: [Int]) throws -> [Event] {
+        try days.map {
+            let day = String(format: "%02d", $0)
+            return try JSONDecoder().decode(Event.self, from: Data(#"{"id": \#($0), "uuid": "u\#($0)", "uuid_v2": "v\#($0)", "status": "open", "title": "Événement \#($0)", "online": false, "metadata": {"starts_at": "2026-12-\#(day)T10:00:00.000+01:00"}}"#.utf8))
+        }
+    }
+
+    func testFallbackKeepsTheFiveSoonestEventsAndLoadsNoMore() throws {
+        let zone = try datedEvents([5, 1, 7, 3, 2, 6, 4])
+        let result = run(interests: ["sport"], pageSize: 7, filtered: [1: []], unfiltered: [1: zone, 2: try datedEvents([8])])
+        XCTAssertEqual(result.first?.map { $0.getMetadateStartDate().map { Calendar(identifier: .gregorian).component(.day, from: $0) } }, [1, 2, 3, 4, 5])
+        XCTAssertEqual(result.filteredByInterests, false)
+        XCTAssertTrue(result.next.isEmpty)
+        XCTAssertEqual(result.calls, [Call(page: 1, interests: ["sport"]), Call(page: 1, interests: [])])
+    }
+
+    func testFallbackPutsEventsWithoutDateLast() throws {
+        let zone = try events(1, startingAt: 9) + datedEvents([1, 2, 3, 4, 5])
+        let result = run(interests: ["sport"], pageSize: 10, filtered: [1: []], unfiltered: [1: zone])
+        XCTAssertEqual(result.first?.count, 5)
+        XCTAssertTrue(result.first?.allSatisfy { $0.getMetadateStartDate() != nil } ?? false)
+    }
+
+    func testMatchingInterestsStayUnlimited() throws {
+        let result = run(interests: ["sport"], filtered: [1: try events(3), 2: try events(3, startingAt: 4), 3: try events(2, startingAt: 7)])
+        XCTAssertEqual((result.first?.count ?? 0) + result.next.reduce(0) { $0 + $1.count }, 8)
     }
 
     func testOnlineEventsCountLikeAnyOther() throws {

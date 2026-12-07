@@ -4,9 +4,11 @@
 //
 //  Chargement des événements de l'écran de fin d'onboarding (EN-9894) :
 //  1. première page filtrée par les centres d'intérêt choisis ;
-//  2. si elle est vide, première page sans filtre d'intérêts (toute la zone) ;
+//  2. si elle est vide, repli sur toute la zone sans filtre d'intérêts : seuls les `fallbackLimit` événements
+//     les plus proches dans le temps sont gardés, sans page suivante ;
 //  3. si elle est encore vide, aucun événement (écran « no_event »).
-//  Les pages suivantes sont chargées en arrière-plan jusqu'à une page incomplète.
+//  Avec des intérêts qui correspondent (ou sans intérêts), les pages suivantes sont chargées en arrière-plan
+//  jusqu'à une page incomplète, sans limite de nombre.
 //
 
 import Foundation
@@ -17,6 +19,8 @@ final class OnboardingEventsLoader {
     typealias Fetch = (_ page: Int, _ interests: [String], _ completion: @escaping ([Event]?) -> Void) -> Void
 
     static let pageSize = 10
+    /// Repli sans filtre d'intérêts : nombre maximal d'événements affichés.
+    static let fallbackLimit = 5
 
     private let pageSize: Int
     private let fetch: Fetch
@@ -48,10 +52,22 @@ final class OnboardingEventsLoader {
                     onFirstPage([], false)
                     return
                 }
-                onFirstPage(all, false)
-                loadNextPages(after: all.count, interests: [], page: 2, onNextPage: onNextPage)
+                onFirstPage(Self.soonest(all), false)
             }
         }
+    }
+
+    /// Les `fallbackLimit` événements les plus proches dans le temps (sans date en dernier).
+    static func soonest(_ events: [Event]) -> [Event] {
+        let sorted = events.enumerated().sorted { lhs, rhs in
+            switch (lhs.element.getMetadateStartDate(), rhs.element.getMetadateStartDate()) {
+            case let (l?, r?): return l == r ? lhs.offset < rhs.offset : l < r
+            case (_?, nil): return true
+            case (nil, _?): return false
+            case (nil, nil): return lhs.offset < rhs.offset
+            }
+        }
+        return sorted.prefix(fallbackLimit).map(\.element)
     }
 
     private func loadNextPages(after lastPageCount: Int, interests: [String], page: Int,
