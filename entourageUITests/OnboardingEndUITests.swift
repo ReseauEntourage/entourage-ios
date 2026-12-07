@@ -22,10 +22,11 @@ final class OnboardingEndUITests: UITestCase {
 
     private func assertOutingsScreen(file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(app.staticTexts["Des activités conviviales vous attendent !"].waitForExistence(timeout: 15), "Titre de l'écran événements", file: file, line: line)
-        XCTAssertTrue(app.staticTexts["Pour créer de vrais liens d'amitié, d'égal à égal. Des moments simples, en présentiel ou en ligne."].exists, file: file, line: line)
-        XCTAssertTrue(element("onboarding_outings_end_badge").exists, "Badge « Entre membres · D'égal à égal »", file: file, line: line)
+        XCTAssertTrue(app.staticTexts["Des moments simples, en présentiel ou en ligne. Pour vivre des rencontres d'égal à égal."].exists, file: file, line: line)
+        XCTAssertFalse(element("onboarding_outings_end_badge").exists, "Plus de badge sur la photo", file: file, line: line)
+        XCTAssertTrue(element("onboarding_outings_end_close").exists, "Croix de fermeture sur la photo", file: file, line: line)
         XCTAssertTrue(app.buttons["Voir tous les événements"].exists, file: file, line: line)
-        XCTAssertTrue(app.buttons["Me le rappeler plus tard"].exists, "« Plus tard » visible avec des événements", file: file, line: line)
+        XCTAssertTrue(app.buttons["Aller à la page d'accueil"].exists, "Lien vers l'accueil visible avec des événements", file: file, line: line)
     }
 
     private func getOutings() -> [UITestCase.SentRequest] { requests(matching: "GET outings") }
@@ -84,14 +85,23 @@ final class OnboardingEndUITests: UITestCase {
             RunLoop.current.run(until: Date().addingTimeInterval(0.5))
         }
         XCTAssertTrue(sentRequests.contains { $0.signature == "GET outings/801" }, "La fiche de l'événement 801 est chargée : \(sentRequests.map(\.signature))")
-        XCTAssertFalse(app.tabBars.firstMatch.exists, "L'onboarding reste ouvert : seul « Plus tard » ramène à la home")
+        XCTAssertFalse(app.tabBars.firstMatch.exists, "L'onboarding reste ouvert : seuls le lien d'accueil et la croix ramènent à la home")
         XCTAssertTrue(eventsTabOutings.isEmpty, "La liste filtrée ne s'ouvre pas : \(sentRequests.map(\.signature))")
+    }
+
+    func testCloseButtonGoesHomeWithoutAnyCta() {
+        launchEnd(involvements: "outings", interests: "sport", outings: "interests")
+        assertOutingsScreen()
+        step("Tap sur la croix", settle: 2) { element("onboarding_outings_end_close").tap() }
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 20), "Retour à l'accueil")
+        RunLoop.current.run(until: Date().addingTimeInterval(3))
+        XCTAssertTrue(eventsTabOutings.isEmpty, "L'onglet Événements ne doit pas s'ouvrir : \(sentRequests.map(\.signature))")
     }
 
     func testLaterGoesHomeWithoutAnyCta() {
         launchEnd(involvements: "outings", interests: "sport", outings: "interests")
         assertOutingsScreen()
-        step("Tap sur « Me le rappeler plus tard »", settle: 2) { app.buttons["Me le rappeler plus tard"].tap() }
+        step("Tap sur « Aller à la page d'accueil »", settle: 2) { app.buttons["Aller à la page d'accueil"].tap() }
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 20), "Retour à l'accueil")
         RunLoop.current.run(until: Date().addingTimeInterval(3))
         XCTAssertTrue(eventsTabOutings.isEmpty, "L'onglet Événements ne doit pas s'ouvrir : \(sentRequests.map(\.signature))")
@@ -142,7 +152,7 @@ final class OnboardingEndUITests: UITestCase {
     func testNoEventKeepsTheCreateYourOwnScreen() {
         launchEnd(involvements: "outings", interests: "sport", outings: "none")
         XCTAssertTrue(app.staticTexts["Pas d’événements près de chez vous ? Créez le vôtre !"].waitForExistence(timeout: 15))
-        XCTAssertFalse(element("onboarding_outings_end_badge").exists)
+        XCTAssertFalse(element("onboarding_outings_end_close").exists)
         XCTAssertTrue(eventCards.allSatisfy { !$0.exists })
         screenshot("Aucun événement : « Créez le vôtre »")
     }
@@ -154,7 +164,7 @@ final class OnboardingEndUITests: UITestCase {
         launchEnd(involvements: "both_actions,outings", interests: "sport", outings: "none")
         XCTAssertTrue(app.staticTexts["Pas d’événements près de chez vous ? Créez le vôtre !"].waitForExistence(timeout: 15))
         XCTAssertFalse(app.buttons["Faire ma première action solidaire"].exists, "Pas le CTA both_actions")
-        XCTAssertFalse(element("onboarding_outings_end_badge").exists)
+        XCTAssertFalse(element("onboarding_outings_end_close").exists)
         XCTAssertTrue(eventCards.allSatisfy { !$0.exists })
         screenshot("outings + both_actions sans événement")
     }
@@ -162,7 +172,7 @@ final class OnboardingEndUITests: UITestCase {
     func testBothActionsAloneKeepsTheHelpScreen() {
         launchEnd(involvements: "both_actions", interests: "sport", outings: "interests")
         XCTAssertTrue(app.buttons["Faire ma première action solidaire"].waitForExistence(timeout: 15))
-        XCTAssertFalse(element("onboarding_outings_end_badge").exists)
+        XCTAssertFalse(element("onboarding_outings_end_close").exists)
         screenshot("both_actions seul")
     }
 

@@ -96,7 +96,7 @@ class EnhancedOnboardingEnd:UIViewController{
     }
     
     /// Tap sur une card : la fiche de l'événement s'ouvre par-dessus l'écran de fin, qui reste en place.
-    /// L'onboarding ne se ferme que par le bouton principal ou « Plus tard ».
+    /// L'onboarding ne se ferme que par le bouton principal ou le lien « Aller à la page d'accueil » (ou la croix).
     private func onEventCardClick(_ event: EntourageEvent) {
         guard let navVc = UIStoryboard(name: StoryboardName.event, bundle: nil).instantiateViewController(withIdentifier: "eventDetailNav") as? UINavigationController,
               let vc = navVc.topViewController as? EventDetailFeedViewController else {
@@ -177,7 +177,7 @@ class EnhancedOnboardingEnd:UIViewController{
          configureOrangeButton(ui_btn_go_event, withTitle: buttonTitleKey.localized)
          ui_btn_remind_later.isHidden = !showRemindLater
          if showRemindLater {
-             configureLinkButton(ui_btn_remind_later, withTitle: "onboarding_start_action_remind_later".localized)
+             configureLinkButton(ui_btn_remind_later, withTitle: (category == .event ? "onboarding_outings_end_home_link" : "onboarding_start_action_remind_later").localized)
          }
         let config = EnhancedOnboardingConfiguration.shared
         if config.isOnboardingFromSetting{
@@ -190,7 +190,7 @@ class EnhancedOnboardingEnd:UIViewController{
         self.view.isHidden = false
      }
     
-    /// Écran « événements » : illustration statique + badge, titre, description et une mini-card par événement (EN-9894).
+    /// Écran « événements » : illustration statique + croix de fermeture, titre, description et une mini-card par événement (EN-9894).
     private func showOutingsContent() {
         guard eventsStack == nil, let buttonsContainer = ui_btn_go_event.superview else { return }
         ui_lottiview.stop()
@@ -207,36 +207,31 @@ class EnhancedOnboardingEnd:UIViewController{
         illustration.isAccessibilityElement = false
         illustration.translatesAutoresizingMaskIntoConstraints = false
         
-        let badgeLabel = UILabel()
-        badgeLabel.text = "onboarding_outings_end_badge".localized
-        badgeLabel.font = ApplicationTheme.getFontNunitoBold(size: 12)
-        badgeLabel.textColor = UIColor(hexString: "#B35A00")
-        badgeLabel.translatesAutoresizingMaskIntoConstraints = false
-        let badge = UIView()
-        badge.backgroundColor = UIColor.white.withAlphaComponent(0.92)
-        badge.layer.cornerRadius = 14
-        badge.translatesAutoresizingMaskIntoConstraints = false
-        badge.addSubview(badgeLabel)
-        illustration.addSubview(badge)
         let illustrationContainer = UIView()
         illustrationContainer.addSubview(illustration)
+        
+        // Croix ronde sur la photo : même effet que le lien « Aller à la page d'accueil ».
+        let closeButton = UIButton(type: .custom)
+        closeButton.backgroundColor = UIColor.black.withAlphaComponent(0.35)
+        closeButton.layer.cornerRadius = 16
+        closeButton.setImage(UIImage(systemName: "xmark", withConfiguration: UIImage.SymbolConfiguration(pointSize: 12, weight: .bold)), for: .normal)
+        closeButton.tintColor = .white
+        closeButton.accessibilityLabel = "onboarding_outings_end_close".localized
+        closeButton.accessibilityIdentifier = "onboarding_outings_end_close"
+        closeButton.translatesAutoresizingMaskIntoConstraints = false
+        closeButton.addTarget(self, action: #selector(onRemindLaterClick), for: .touchUpInside)
+        illustrationContainer.addSubview(closeButton)
         NSLayoutConstraint.activate([
             illustration.topAnchor.constraint(equalTo: illustrationContainer.topAnchor),
             illustration.bottomAnchor.constraint(equalTo: illustrationContainer.bottomAnchor),
             illustration.leadingAnchor.constraint(equalTo: illustrationContainer.leadingAnchor),
             illustration.trailingAnchor.constraint(equalTo: illustrationContainer.trailingAnchor),
             illustration.heightAnchor.constraint(equalToConstant: 220),
-            badge.leadingAnchor.constraint(equalTo: illustration.leadingAnchor, constant: 12),
-            badge.bottomAnchor.constraint(equalTo: illustration.bottomAnchor, constant: -12),
-            badge.trailingAnchor.constraint(lessThanOrEqualTo: illustration.trailingAnchor, constant: -12),
-            badgeLabel.topAnchor.constraint(equalTo: badge.topAnchor, constant: 6),
-            badgeLabel.bottomAnchor.constraint(equalTo: badge.bottomAnchor, constant: -6),
-            badgeLabel.leadingAnchor.constraint(equalTo: badge.leadingAnchor, constant: 12),
-            badgeLabel.trailingAnchor.constraint(equalTo: badge.trailingAnchor, constant: -12)
+            closeButton.widthAnchor.constraint(equalToConstant: 32),
+            closeButton.heightAnchor.constraint(equalToConstant: 32),
+            closeButton.topAnchor.constraint(equalTo: illustration.topAnchor, constant: 12),
+            closeButton.trailingAnchor.constraint(equalTo: illustration.trailingAnchor, constant: -12)
         ])
-        badge.isAccessibilityElement = true
-        badge.accessibilityLabel = badgeLabel.text
-        badge.accessibilityIdentifier = "onboarding_outings_end_badge"
         
         let title = UILabel()
         title.text = ui_title_label.text

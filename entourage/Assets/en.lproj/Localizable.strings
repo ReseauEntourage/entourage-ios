@@ -1753,7 +1753,7 @@ Choose a topic to get started.";
 "onboarding_experience_resource_button" = "Start the quiz";
 
 "onboarding_experience_event_title" = "Friendly activities are waiting for you!";
-"onboarding_experience_event_content" = "To build real friendships, as equals. Simple moments, in person or online.";
+"onboarding_experience_event_content" = "Simple moments, in person or online. To meet as equals.";
 "onboarding_experience_event_button" = "See all events";
 
 "onboarding_no_event_title" = "No events near you? Create your own!";
@@ -2508,7 +2508,8 @@ Choose a topic to get started.";
 "no_groups_found" = "No groups at the moment.";
 
 /* Onboarding end screen - outings (EN-9894) */
-"onboarding_outings_end_badge" = "Among members · As equals";
+"onboarding_outings_end_home_link" = "Go to the home page";
+"onboarding_outings_end_close" = "Close";
 "onboarding_outings_end_online_tag" = "Online";
 
 /* Onboarding concerns step wording (EN-9895) */

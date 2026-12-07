@@ -1762,7 +1762,7 @@ Choisissez un sujet pour démarrer.";
 "onboarding_experience_resource_button" = "Démarrer le quiz";
 
 "onboarding_experience_event_title" = "Des activités conviviales vous attendent !";
-"onboarding_experience_event_content" = "Pour créer de vrais liens d'amitié, d'égal à égal. Des moments simples, en présentiel ou en ligne.";
+"onboarding_experience_event_content" = "Des moments simples, en présentiel ou en ligne. Pour vivre des rencontres d'égal à égal.";
 "onboarding_experience_event_button" = "Voir tous les événements";
 
 "onboarding_no_event_title" = "Pas d’événements près de chez vous ? Créez le vôtre !";
@@ -2538,7 +2538,8 @@ Choisissez un sujet pour démarrer.";
 "no_groups_found" = "Aucun groupe pour le moment.";
 
 /* Onboarding end screen - outings (EN-9894) */
-"onboarding_outings_end_badge" = "Entre membres · D'égal à égal";
+"onboarding_outings_end_home_link" = "Aller à la page d'accueil";
+"onboarding_outings_end_close" = "Fermer";
 "onboarding_outings_end_online_tag" = "En ligne";
 
 /* Onboarding concerns step wording (EN-9895) */
