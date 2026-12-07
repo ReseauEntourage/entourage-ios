@@ -602,16 +602,8 @@ class EventDetailFeedViewController: UIViewController {
                 customAlert.delegate = self
                 customAlert.show()
             } else {
-                // Quit Event
-                let customAlert = MJAlertController()
-                let buttonAccept = MJAlertButtonType(title: "params_leave_event_pop_bt_quit".localized, titleStyle: ApplicationTheme.getFontCourantBoldBlanc(), bgColor: .appOrange, cornerRadius: -1)
-                let buttonCancel = MJAlertButtonType(title: "params_leave_event_pop_bt_cancel".localized, titleStyle: ApplicationTheme.getFontCourantBoldBlanc(), bgColor: .appOrangeLight_50, cornerRadius: -1)
-
-                customAlert.configureAlert(alertTitle: "params_leave_event_pop_title".localized, message: "params_leave_event_pop_message".localized, buttonrightType: buttonAccept, buttonLeftType: buttonCancel, titleStyle: ApplicationTheme.getFontCourantBoldOrange(), messageStyle: ApplicationTheme.getFontCourantRegularNoir(), mainviewBGColor: .white, mainviewRadius: 35)
-
-                customAlert.alertTagName = .None
-                customAlert.delegate = self
-                customAlert.show()
+                // Quit Event : même feuille de confirmation que le bandeau « Vous êtes inscrit·e » (EN-9897)
+                unregister()
             }
         } else {
             // Join Event
