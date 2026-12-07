@@ -10,6 +10,40 @@
 import SwiftUI
 import UIKit
 
+// MARK: - Accord en genre -
+
+/// Libellés « inscrit·e » accordés au genre de l'utilisateur connecté : `female` → « inscrite »,
+/// `male` → « inscrit », `secret` ou genre inconnu → « inscrit·e » (libellé de base).
+enum RegistrationWording {
+    enum Gender: Equatable {
+        case female, male, neutral
+
+        init(_ rawValue: String?) {
+            switch rawValue {
+            case "female": self = .female
+            case "male": self = .male
+            default: self = .neutral
+            }
+        }
+    }
+
+    /// Clé à utiliser : `<base>_female` / `<base>_male`, ou `<base>` pour le neutre.
+    static func key(_ base: String, gender: String?) -> String {
+        switch Gender(gender) {
+        case .female: return base + "_female"
+        case .male: return base + "_male"
+        case .neutral: return base
+        }
+    }
+
+    /// Texte localisé ; retombe sur le libellé de base si la variante n'existe pas dans la langue courante.
+    static func text(_ base: String, gender: String? = UserDefaults.currentUser?.gender) -> String {
+        let key = key(base, gender: gender)
+        let text = key.localized
+        return (text.isEmpty || text == key) ? base.localized : text
+    }
+}
+
 // MARK: - Palette & polices (valeurs de la maquette Claude Design) -
 
 private enum RegistrationStyle {
@@ -58,7 +92,7 @@ private struct RegistrationCheckShape: Shape {
 private struct RegisteredBannerView: View {
     let onTap: () -> Void
 
-    private var title: String { "event_detail_registered_banner_title".localized }
+    private var title: String { RegistrationWording.text("event_detail_registered_banner_title") }
     private var action: String { "event_detail_registered_banner_action".localized }
 
     var body: some View {
@@ -259,7 +293,7 @@ struct EventUnregisterSheetView: View {
                 .buttonStyle(PlainButtonStyle())
 
                 Button(action: { close(confirmed: false) }) {
-                    Text("event_unregister_modal_stay".localized)
+                    Text(RegistrationWording.text("event_unregister_modal_stay"))
                         .font(Font(RegistrationStyle.quicksandBold(14)))
                         .kerning(0.2)
                         .foregroundColor(RegistrationStyle.orange)
