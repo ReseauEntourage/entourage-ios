@@ -9,6 +9,7 @@ import UIKit
 import SDWebImage
 import ActiveLabel
 import MapKit
+import SwiftUI
 
 class EventDetailTopFullCell: UITableViewCell {
     
@@ -49,11 +50,9 @@ class EventDetailTopFullCell: UITableViewCell {
     @IBOutlet weak var ui_constraint_height_reserved_female: NSLayoutConstraint!
     @IBOutlet weak var ui_lbl_reserved_female: UILabel?
 
-    // Bandeau « Vous êtes inscrit·e » (EN-9897), sous les infos de l'événement ; absent si l'utilisateur n'est pas inscrit.
-    @IBOutlet weak var ui_view_registration_banner: UIView!
-    @IBOutlet weak var ui_lbl_registration_status: UILabel!
-    @IBOutlet weak var ui_lbl_registration_action: UILabel!
-    @IBOutlet weak var ui_btn_registration_banner: UIButton!
+    // Zone de statut d'inscription (EN-9897), sous les infos de l'événement : bandeau « Vous êtes inscrit·e »
+    // ou toast « inscription annulée », rendus en SwiftUI (EventRegistrationStatusView) dans ce conteneur pleine largeur.
+    @IBOutlet weak var ui_view_registration_container: UIView!
     @IBOutlet weak var ui_constraint_registration_banner_top: NSLayoutConstraint!
 
     @IBOutlet weak var ui_mapview: MKMapView!
@@ -104,16 +103,7 @@ class EventDetailTopFullCell: UITableViewCell {
 
         ui_view_place_limit.isHidden = true
 
-        let registrationGreen = UIColor(named: "green_middle") ?? .appGreenLogout
-        ui_view_registration_banner.backgroundColor = UIColor(named: "green_light") ?? .appBeigeLighter
-        ui_view_registration_banner.layer.borderColor = registrationGreen.cgColor
-        ui_view_registration_banner.layer.borderWidth = 1
-        ui_lbl_registration_status.text = "event_detail_registered_banner_title".localized
-        ui_lbl_registration_status.textColor = registrationGreen
-        ui_lbl_registration_action.text = "event_detail_registered_banner_action".localized
-        ui_lbl_registration_action.textColor = registrationGreen
-        // Le bouton recouvre tout le bandeau : VoiceOver le lit comme un seul bouton.
-        ui_btn_registration_banner.accessibilityLabel = "\(ui_lbl_registration_status.text ?? ""), \(ui_lbl_registration_action.text ?? "")"
+        setupRegistrationHost()
 
         self.ui_view_discussion_box.layer.cornerRadius = 20
         self.ui_view_discussion_box.layer.borderWidth = 1.0
@@ -127,6 +117,43 @@ class EventDetailTopFullCell: UITableViewCell {
         ui_mapview.layer.cornerRadius = 20
     }
     
+    // MARK: - Statut d'inscription (SwiftUI) -
+
+    private var registrationHost: UIHostingController<EventRegistrationStatusView>?
+
+    /// Intègre la vue SwiftUI dans le conteneur du xib, collée aux quatre bords : la hauteur du conteneur
+    /// (donc du bandeau) vient de la taille intrinsèque de la vue SwiftUI.
+    private func setupRegistrationHost() {
+        let host = UIHostingController(rootView: makeRegistrationView(status: .hidden))
+        host.view.translatesAutoresizingMaskIntoConstraints = false
+        host.view.backgroundColor = .clear
+        host.view.setContentHuggingPriority(.required, for: .vertical)
+        host.view.setContentCompressionResistancePriority(.required, for: .vertical)
+        ui_view_registration_container.addSubview(host.view)
+        NSLayoutConstraint.activate([
+            host.view.topAnchor.constraint(equalTo: ui_view_registration_container.topAnchor),
+            host.view.bottomAnchor.constraint(equalTo: ui_view_registration_container.bottomAnchor),
+            host.view.leadingAnchor.constraint(equalTo: ui_view_registration_container.leadingAnchor),
+            host.view.trailingAnchor.constraint(equalTo: ui_view_registration_container.trailingAnchor)
+        ])
+        registrationHost = host
+    }
+
+    private func makeRegistrationView(status: EventRegistrationStatus) -> EventRegistrationStatusView {
+        EventRegistrationStatusView(status: status,
+                                    onUnregister: { [weak self] in self?.delegate?.unregister() },
+                                    onDismissToast: { [weak self] in self?.delegate?.dismissUnregisterToast() })
+    }
+
+    /// Affiche le bandeau, le toast ou rien. Le conteneur se replie de lui-même (UIStackView) quand il est masqué.
+    func setRegistrationStatus(_ status: EventRegistrationStatus) {
+        registrationHost?.rootView = makeRegistrationView(status: status)
+        registrationHost?.view.invalidateIntrinsicContentSize()
+        ui_view_registration_container.isHidden = (status == .hidden)
+        // 14 pt entre le bloc d'infos et le bandeau / le toast.
+        ui_constraint_registration_banner_top.constant = (status == .hidden) ? 0 : 14
+    }
+
     private var lastTagListWidth: CGFloat = 0
     
     override func layoutSubviews() {
@@ -147,16 +174,21 @@ class EventDetailTopFullCell: UITableViewCell {
         delegate?.joinLeave()
     }
     
-    func populateCell(event: Event?, delegate: EventDetailTopCellDelegate, isEntourageEvent: Bool) {
+    func populateCell(event: Event?, delegate: EventDetailTopCellDelegate, isEntourageEvent: Bool, showsUnregisterToast: Bool = false) {
         
         self.delegate = delegate
         let isMember = event?.isMember ?? false
-        // Le bandeau se replie de lui-même (UIStackView) quand il est masqué.
         // L'organisateur n'a pas de désinscription (son bouton est « Annuler l'événement ») : pas de bandeau.
         let isOrganizer = event?.author?.uid == UserDefaults.currentUser?.sid
         let showsRegistrationBanner = isMember && !isOrganizer
-        ui_view_registration_banner.isHidden = !showsRegistrationBanner
-        ui_constraint_registration_banner_top.constant = showsRegistrationBanner ? 16 : 0
+        // Le toast « inscription annulée » prend la place du bandeau, tant que l'utilisateur n'est pas ré-inscrit.
+        if showsRegistrationBanner {
+            setRegistrationStatus(.registered)
+        } else if showsUnregisterToast && !isMember {
+            setRegistrationStatus(.cancelled)
+        } else {
+            setRegistrationStatus(.hidden)
+        }
         if isMember {
             self.ui_view_discussion_box.isHidden = false
             self.ui_constraint_discussion_box_top?.constant = 20
@@ -394,9 +426,6 @@ class EventDetailTopFullCell: UITableViewCell {
         delegate?.showDiscussion()
     }
 
-    @IBAction func action_unregister(_ sender: Any) {
-        delegate?.unregister()
-    }
 }
 
 // MARK: - MKMapViewDelegate -
@@ -425,5 +454,6 @@ protocol EventDetailTopCellDelegate: AnyObject {
     func share()
     func showAgenda()
     func unregister()
+    func dismissUnregisterToast()
 }
 

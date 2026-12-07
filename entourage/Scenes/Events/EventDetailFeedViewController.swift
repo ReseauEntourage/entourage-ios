@@ -69,6 +69,12 @@ class EventDetailFeedViewController: UIViewController {
     // Stocke la liste des utilisateurs participants
     var users: [UserLightNeighborhood] = []
 
+    /// Toast « Votre inscription a été annulée. » (EN-9897) : affiché à la place du bandeau pendant 5 s.
+    /// L'état vit ici (et non dans la cellule) pour survivre aux rechargements de la table.
+    private var showsUnregisterToast = false
+    private var unregisterToastDismissWorkItem: DispatchWorkItem?
+    private let unregisterToastDuration: TimeInterval = 5
+
     /// Subtitle under the cancelled banner + wash overlay on the cover, added in code (EN-9335).
     private let ui_lbl_canceled_subtitle = UILabel()
     private let ui_view_cover_wash = UIView()
@@ -318,11 +324,37 @@ class EventDetailFeedViewController: UIViewController {
             self.event?.isMember = false
             self.isAfterCreation = false
             self.configureOrangeButton(self.ui_btn_participate_and_see_conv, withTitle: "go_to_event_conversation".localized)
+            SVProgressHUD.dismiss()
+            self.showsUnregisterToast = true
             self.ui_tableview.reloadData()
             // Réévalue l'affichage du bouton flottant « Participer » (il dépend de isMember et du scroll).
             self.scrollViewDidScroll(self.ui_tableview)
             NotificationCenter.default.post(name: NSNotification.Name(kNotificationEventsUpdate), object: nil)
-            SVProgressHUD.showSuccess(withStatus: "event_unregister_success_toast".localized)
+            self.scheduleUnregisterToastDismissal()
+            // Annonce polie : mise en file derrière ce que VoiceOver est en train de lire.
+            let announcement = NSAttributedString(string: "event_unregister_success_toast".localized,
+                                                  attributes: [.accessibilitySpeechQueueAnnouncement: true])
+            UIAccessibility.post(notification: .announcement, argument: announcement)
+        }
+    }
+
+    private func scheduleUnregisterToastDismissal() {
+        unregisterToastDismissWorkItem?.cancel()
+        let workItem = DispatchWorkItem { [weak self] in self?.hideUnregisterToast() }
+        unregisterToastDismissWorkItem = workItem
+        DispatchQueue.main.asyncAfter(deadline: .now() + unregisterToastDuration, execute: workItem)
+    }
+
+    /// Retire le toast (fermeture manuelle, fin des 5 s ou ré-inscription) sans recharger toute la table.
+    private func hideUnregisterToast() {
+        unregisterToastDismissWorkItem?.cancel()
+        unregisterToastDismissWorkItem = nil
+        guard showsUnregisterToast else { return }
+        showsUnregisterToast = false
+        if let cell = ui_tableview.cellForRow(at: IndexPath(row: 0, section: 0)) as? EventDetailTopFullCell {
+            cell.setRegistrationStatus(.hidden)
+            ui_tableview.beginUpdates()
+            ui_tableview.endUpdates()
         }
     }
 
@@ -432,6 +464,10 @@ class EventDetailFeedViewController: UIViewController {
     // MARK: - Joindre / Quitter (action manuelle)
     
     func addRemoveMember(isAdd: Bool, showLimitedPlacesToast: Bool = false) {
+        if isAdd {
+            // Ré-inscription : le toast « inscription annulée » n'a plus lieu d'être.
+            hideUnregisterToast()
+        }
         if !isAdd {
             // Met à jour localement lorsqu'on quitte (pour éviter un délai visible)
             event?.isMember = isAdd
@@ -736,7 +772,8 @@ extension EventDetailFeedViewController: UITableViewDataSource, UITableViewDeleg
                                                  for: indexPath) as! EventDetailTopFullCell
         cell.populateCell(event: event,
                           delegate: self,
-                          isEntourageEvent: isUserAmbassador)
+                          isEntourageEvent: isUserAmbassador,
+                          showsUnregisterToast: showsUnregisterToast)
         return cell
     }
     
@@ -787,11 +824,6 @@ extension EventDetailFeedViewController: MJAlertControllerDelegate {
             self.sendLeaveGroup()
         }
         
-        // Tag .UnregisterEvent => confirmation de désinscription depuis le bandeau (EN-9897)
-        if alertTag == .UnregisterEvent {
-            unregisterFromBanner()
-        }
-
         // Tag .DeleteEvent => confirmation pour annuler/supprimer
         if alertTag == .DeleteEvent {
             SVProgressHUD.show()
@@ -885,17 +917,16 @@ extension EventDetailFeedViewController: EventDetailTopCellDelegate {
     }
 
     func unregister() {
-        let customAlert = MJAlertController()
-        let buttonConfirm = MJAlertButtonType(title: "event_unregister_modal_confirm".localized, titleStyle: ApplicationTheme.getFontCourantBoldBlanc(), bgColor: .appOrange, cornerRadius: -1)
-        let buttonStay = MJAlertButtonType(title: "event_unregister_modal_stay".localized, titleStyle: ApplicationTheme.getFontCourantBoldBlanc(), bgColor: .appOrangeLight_50, cornerRadius: -1)
-
-        customAlert.configureAlert(alertTitle: "event_unregister_modal_title".localized, message: nil, buttonrightType: buttonConfirm, buttonLeftType: buttonStay, titleStyle: ApplicationTheme.getFontCourantBoldOrange(), messageStyle: ApplicationTheme.getFontCourantRegularNoir(), mainviewBGColor: .white, mainviewRadius: 35)
-
-        customAlert.alertTagName = .UnregisterEvent
-        customAlert.delegate = self
-        customAlert.show()
+        // Feuille de confirmation en bas d'écran (EN-9897) ; « Rester inscrit·e » ferme simplement.
+        EventUnregisterSheet.present(from: self) { [weak self] in
+            self?.unregisterFromBanner()
+        }
     }
-    
+
+    func dismissUnregisterToast() {
+        hideUnregisterToast()
+    }
+
     func showDetailFull() {
         // Montre l’écran "full" (EventDetailFullFeedViewController) si vous le conservez
         if let navVC = UIStoryboard(name: StoryboardName.event, bundle: nil)

@@ -341,45 +341,7 @@
                         <subviews>
                             <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="sts-banner-id">
                                 <rect key="frame" x="0.0" y="0.0" width="366" height="52"/>
-                                <subviews>
-                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="✓ Vous êtes inscrit·e" textAlignment="natural" lineBreakMode="tailTruncation" numberOfLines="0" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="sts-lbl-left">
-                                        <rect key="frame" x="16" y="16" width="170" height="20"/>
-                                        <fontDescription key="fontDescription" name="NunitoSans-Bold" family="Nunito Sans" pointSize="15"/>
-                                        <nil key="textColor"/>
-                                        <nil key="highlightedColor"/>
-                                    </label>
-                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="1000" verticalHuggingPriority="251" horizontalCompressionResistancePriority="1000" text="Se désinscrire →" textAlignment="right" lineBreakMode="tailTruncation" numberOfLines="0" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="sts-lbl-right">
-                                        <rect key="frame" x="220" y="16" width="130" height="20"/>
-                                        <fontDescription key="fontDescription" name="NunitoSans-Bold" family="Nunito Sans" pointSize="14"/>
-                                        <nil key="textColor"/>
-                                        <nil key="highlightedColor"/>
-                                    </label>
-                                    <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="sts-btn">
-                                        <rect key="frame" x="0.0" y="0.0" width="366" height="52"/>
-                                        <state key="normal" title=""/>
-                                        <connections>
-                                            <action selector="action_unregister:" destination="lzF-C2-Z1g" eventType="touchUpInside" id="sts-act"/>
-                                        </connections>
-                                    </button>
-                                </subviews>
-                                <color key="backgroundColor" red="0.87" green="0.945" blue="0.91" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
-                                <constraints>
-                                    <constraint firstItem="sts-lbl-left" firstAttribute="leading" secondItem="sts-banner-id" secondAttribute="leading" constant="16" id="sts-c1"/>
-                                    <constraint firstItem="sts-lbl-left" firstAttribute="top" secondItem="sts-banner-id" secondAttribute="top" constant="16" id="sts-c2"/>
-                                    <constraint firstAttribute="bottom" secondItem="sts-lbl-left" secondAttribute="bottom" constant="16" id="sts-c3"/>
-                                    <constraint firstAttribute="trailing" secondItem="sts-lbl-right" secondAttribute="trailing" constant="16" id="sts-c4"/>
-                                    <constraint firstItem="sts-lbl-right" firstAttribute="centerY" secondItem="sts-banner-id" secondAttribute="centerY" id="sts-c5"/>
-                                    <constraint firstItem="sts-lbl-right" firstAttribute="leading" relation="greaterThanOrEqual" secondItem="sts-lbl-left" secondAttribute="trailing" constant="8" id="sts-c6"/>
-                                    <constraint firstItem="sts-btn" firstAttribute="top" secondItem="sts-banner-id" secondAttribute="top" id="sts-c7"/>
-                                    <constraint firstItem="sts-btn" firstAttribute="leading" secondItem="sts-banner-id" secondAttribute="leading" id="sts-c8"/>
-                                    <constraint firstAttribute="trailing" secondItem="sts-btn" secondAttribute="trailing" id="sts-c9"/>
-                                    <constraint firstAttribute="bottom" secondItem="sts-btn" secondAttribute="bottom" id="sts-c10"/>
-                                </constraints>
-                                <userDefinedRuntimeAttributes>
-                                    <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
-                                        <integer key="value" value="12"/>
-                                    </userDefinedRuntimeAttribute>
-                                </userDefinedRuntimeAttributes>
+                                <color key="backgroundColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                             </view>
                         </subviews>
                     </stackView>
@@ -510,8 +472,8 @@
                     <constraint firstItem="view-disc-id" firstAttribute="leading" secondItem="3q6-vS-dBw" secondAttribute="leading" constant="20" id="disc-lead-super"/>
                     <constraint firstAttribute="trailing" secondItem="view-disc-id" secondAttribute="trailing" constant="20" id="disc-trail-super"/>
                     <constraint firstItem="sts-stack-id" firstAttribute="top" secondItem="GxR-dy-Owz" secondAttribute="bottom" id="sts-top"/>
-                    <constraint firstItem="sts-stack-id" firstAttribute="leading" secondItem="3q6-vS-dBw" secondAttribute="leading" constant="20" id="sts-lead"/>
-                    <constraint firstAttribute="trailing" secondItem="sts-stack-id" secondAttribute="trailing" constant="20" id="sts-trail"/>
+                    <constraint firstItem="sts-stack-id" firstAttribute="leading" secondItem="3q6-vS-dBw" secondAttribute="leading" id="sts-lead"/>
+                    <constraint firstAttribute="trailing" secondItem="sts-stack-id" secondAttribute="trailing" id="sts-trail"/>
                     <constraint firstItem="view-disc-id" firstAttribute="top" secondItem="sts-stack-id" secondAttribute="bottom" constant="20" id="gxZ-top-disc"/>
                     <constraint firstAttribute="trailing" secondItem="klB-o1-C0m" secondAttribute="trailing" constant="20" id="hwX-yn-nXS"/>
                     <constraint firstAttribute="bottom" secondItem="new-map-id" secondAttribute="bottom" constant="20" id="map-bottom-super"/>
@@ -565,10 +527,7 @@
                 <outlet property="ui_view_organised_by" destination="BfH-VT-nZB" id="E5B-Jh-TwT"/>
                 <outlet property="ui_view_place_limit" destination="YLQ-hv-Eb2" id="ght-bZ-LHL"/>
                 <outlet property="ui_view_reserved_female" destination="abc-female-banner" id="out-view-reserved"/>
-                <outlet property="ui_view_registration_banner" destination="sts-banner-id" id="sts-out-banner"/>
-                <outlet property="ui_lbl_registration_status" destination="sts-lbl-left" id="sts-out-left"/>
-                <outlet property="ui_lbl_registration_action" destination="sts-lbl-right" id="sts-out-right"/>
-                <outlet property="ui_btn_registration_banner" destination="sts-btn" id="sts-out-btn"/>
+                <outlet property="ui_view_registration_container" destination="sts-banner-id" id="sts-out-banner"/>
                 <outlet property="ui_constraint_registration_banner_top" destination="sts-top" id="sts-out-top"/>
             </connections>
             <point key="canvasLocation" x="124.6376811594203" y="175.44642857142856"/>

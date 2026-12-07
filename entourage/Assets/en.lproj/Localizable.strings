@@ -2514,3 +2514,13 @@ Choose a topic to get started.";
 /* Onboarding concerns step wording (EN-9895) */
 "enhanced_onboarding_concerns_title_riverain" = "How would you like to help?";
 "enhanced_onboarding_concerns_title_preca" = "What kind of mutual aid are you interested in?";
+
+/* Event detail: registration status banner (EN-9897) */
+"event_detail_registered_banner_title" = "You're registered";
+"event_detail_registered_banner_action" = "Unregister";
+"event_unregister_modal_title" = "Cancel your registration?";
+"event_unregister_modal_body" = "Your spot will be freed up for other participants.";
+"event_unregister_modal_confirm" = "Unregister me";
+"event_unregister_modal_stay" = "Stay registered";
+"event_unregister_success_toast" = "Your registration has been cancelled.";
+"event_unregister_error" = "An error occurred, your registration was not cancelled.";

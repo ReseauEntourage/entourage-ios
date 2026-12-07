@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A1B2C3D4E5F6A7B8C9D0EA12 /* EventRegistrationViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6A7B8C9D0EA11 /* EventRegistrationViews.swift */; };
 		A1B2C3D4E5F60718293A4B5C /* SuggestionUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B5D /* SuggestionUITests.swift */; };
 		AFB49A1273DA57AB737D3690 /* OnboardingJourneyUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F25F4CE613062FEF83686229 /* OnboardingJourneyUITests.swift */; };
 		2713AB910C0882E34CDB7FC4 /* OnboardingEndUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD2FF6116A46922BEC2CA7A3 /* OnboardingEndUITests.swift */; };
@@ -747,6 +748,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		A1B2C3D4E5F6A7B8C9D0EA11 /* EventRegistrationViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventRegistrationViews.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F60718293A4B5D /* SuggestionUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SuggestionUITests.swift; sourceTree = "<group>"; };
 		F25F4CE613062FEF83686229 /* OnboardingJourneyUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingJourneyUITests.swift; sourceTree = "<group>"; };
 		BD2FF6116A46922BEC2CA7A3 /* OnboardingEndUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingEndUITests.swift; sourceTree = "<group>"; };
@@ -2358,6 +2360,7 @@
 			isa = PBXGroup;
 			children = (
 				02E0EFA128787082009B2C65 /* EventDetailTopFullCell.swift */,
+				A1B2C3D4E5F6A7B8C9D0EA11 /* EventRegistrationViews.swift */,
 				02E0EFA228787082009B2C65 /* EventDetailTopFullCell.xib */,
 				02E0EFA52878709D009B2C65 /* EventDetailTopLightCell.swift */,
 				02E0EFA62878709D009B2C65 /* EventDetailTopLightCell.xib */,
@@ -3555,6 +3558,7 @@
 				26C2C9032DDC715400C8F320 /* SmallTalkSearchingViewController.swift in Sources */,
 				26AD119F2AEFE30E00FA7BEC /* LangValidateButton.swift in Sources */,
 				02E0EFA328787082009B2C65 /* EventDetailTopFullCell.swift in Sources */,
+				A1B2C3D4E5F6A7B8C9D0EA12 /* EventRegistrationViews.swift in Sources */,
 				0224596F27FF28FC00944DE4 /* MJErrorInputTextView.swift in Sources */,
 				2630F6312C2470B1007BAE56 /* MainFilterTagCell.swift in Sources */,
 				C3209CB3DB1C442CB7387993 /* MainFilterChipsCell.swift in Sources */,
