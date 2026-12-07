@@ -32,8 +32,8 @@ private enum MyEventsStyle {
 /// le titre (2 lignes), la date et l'heure, et le lieu (ou « En visio »).
 final class HomeMyEventCardView: UIControl {
 
-    private static let cardWidth: CGFloat = 220
-    private static let imageWidth: CGFloat = 77
+    private static let cardWidth: CGFloat = 270
+    private static let imageWidth: CGFloat = 90
 
     /// Même règle de lieu que `HomeCellEvent` (dernier élément de l'adresse) ; « En visio » pour un événement en ligne.
     static func placeText(for event: EntourageEvent) -> String {
@@ -64,7 +64,7 @@ final class HomeMyEventCardView: UIControl {
 
         let title = UILabel()
         title.text = event.title
-        title.font = UIFontMetrics(forTextStyle: .caption1).scaledFont(for: ApplicationTheme.getFontQuickSandBold(size: 12))
+        title.font = UIFontMetrics(forTextStyle: .subheadline).scaledFont(for: ApplicationTheme.getFontQuickSandBold(size: 14))
         title.adjustsFontForContentSizeCategory = true
         title.textColor = MyEventsStyle.ink
         title.numberOfLines = 2
@@ -78,8 +78,8 @@ final class HomeMyEventCardView: UIControl {
 
         let texts = UIStackView(arrangedSubviews: [badgeRow, title, date, place])
         texts.axis = .vertical
-        texts.spacing = 3
-        texts.setCustomSpacing(4, after: badgeRow)
+        texts.spacing = 4
+        texts.setCustomSpacing(6, after: badgeRow)
         texts.isUserInteractionEnabled = false
         texts.translatesAutoresizingMaskIntoConstraints = false
 
@@ -107,11 +107,11 @@ final class HomeMyEventCardView: UIControl {
             textContainer.leadingAnchor.constraint(equalTo: image.trailingAnchor),
             textContainer.trailingAnchor.constraint(equalTo: clip.trailingAnchor),
 
-            texts.topAnchor.constraint(equalTo: textContainer.topAnchor, constant: 10),
-            texts.bottomAnchor.constraint(equalTo: textContainer.bottomAnchor, constant: -10),
-            texts.leadingAnchor.constraint(equalTo: textContainer.leadingAnchor, constant: 9),
-            texts.trailingAnchor.constraint(equalTo: textContainer.trailingAnchor, constant: -11),
-            heightAnchor.constraint(greaterThanOrEqualToConstant: 96)
+            texts.topAnchor.constraint(equalTo: textContainer.topAnchor, constant: 12),
+            texts.bottomAnchor.constraint(equalTo: textContainer.bottomAnchor, constant: -12),
+            texts.leadingAnchor.constraint(equalTo: textContainer.leadingAnchor, constant: 12),
+            texts.trailingAnchor.constraint(equalTo: textContainer.trailingAnchor, constant: -12),
+            heightAnchor.constraint(greaterThanOrEqualToConstant: 110)
         ])
 
         // Un seul élément VoiceOver : état d'inscription, titre, date, lieu.
@@ -153,7 +153,7 @@ final class HomeMyEventCardView: UIControl {
     }
 
     private static func placeholderIcon() -> UIImage? {
-        let config = UIImage.SymbolConfiguration(pointSize: 30, weight: .regular)
+        let config = UIImage.SymbolConfiguration(pointSize: 34, weight: .regular)
         return UIImage(systemName: "calendar", withConfiguration: config)?
             .withTintColor(MyEventsStyle.orange.withAlphaComponent(0.7), renderingMode: .alwaysOriginal)
     }
@@ -161,7 +161,7 @@ final class HomeMyEventCardView: UIControl {
     private static func detailLabel(_ text: String) -> UILabel {
         let label = UILabel()
         label.text = text
-        label.font = UIFontMetrics(forTextStyle: .caption2).scaledFont(for: ApplicationTheme.getFontNunitoRegular(size: 10))
+        label.font = UIFontMetrics(forTextStyle: .caption1).scaledFont(for: ApplicationTheme.getFontNunitoRegular(size: 12))
         label.adjustsFontForContentSizeCategory = true
         label.textColor = MyEventsStyle.muted
         label.numberOfLines = 2
@@ -171,32 +171,32 @@ final class HomeMyEventCardView: UIControl {
     /// Pastille verte « ✓ Inscrit » (fond #DEF1E8, texte #208054).
     private static func registeredBadge() -> UIView {
         let check = UIImageView(image: UIImage(systemName: "checkmark",
-                                               withConfiguration: UIImage.SymbolConfiguration(pointSize: 8, weight: .heavy)))
+                                               withConfiguration: UIImage.SymbolConfiguration(pointSize: 10, weight: .heavy)))
         check.tintColor = MyEventsStyle.badgeText
         check.contentMode = .scaleAspectFit
         check.setContentHuggingPriority(.required, for: .horizontal)
 
         let label = UILabel()
         label.text = "home_my_events_badge".localized
-        label.font = UIFontMetrics(forTextStyle: .caption2).scaledFont(for: ApplicationTheme.getFontNunitoBold(size: 10))
+        label.font = UIFontMetrics(forTextStyle: .caption2).scaledFont(for: ApplicationTheme.getFontNunitoBold(size: 12))
         label.adjustsFontForContentSizeCategory = true
         label.textColor = MyEventsStyle.badgeText
 
         let content = UIStackView(arrangedSubviews: [check, label])
         content.axis = .horizontal
         content.alignment = .center
-        content.spacing = 3
+        content.spacing = 4
         content.translatesAutoresizingMaskIntoConstraints = false
 
         let badge = UIView()
         badge.backgroundColor = MyEventsStyle.badgeBackground
-        badge.layer.cornerRadius = 10
+        badge.layer.cornerRadius = 11
         badge.addSubview(content)
         NSLayoutConstraint.activate([
-            content.topAnchor.constraint(equalTo: badge.topAnchor, constant: 2),
-            content.bottomAnchor.constraint(equalTo: badge.bottomAnchor, constant: -2),
-            content.leadingAnchor.constraint(equalTo: badge.leadingAnchor, constant: 7),
-            content.trailingAnchor.constraint(equalTo: badge.trailingAnchor, constant: -7)
+            content.topAnchor.constraint(equalTo: badge.topAnchor, constant: 3),
+            content.bottomAnchor.constraint(equalTo: badge.bottomAnchor, constant: -3),
+            content.leadingAnchor.constraint(equalTo: badge.leadingAnchor, constant: 9),
+            content.trailingAnchor.constraint(equalTo: badge.trailingAnchor, constant: -9)
         ])
         return badge
     }
