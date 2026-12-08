@@ -150,7 +150,7 @@
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <subviews>
                             <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="2QC-wh-6oe">
-                                <rect key="frame" x="0.0" y="714" width="393" height="122"/>
+                                <rect key="frame" x="0.0" y="696" width="393" height="140"/>
                                 <subviews>
                                     <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="big-lG-WHQ">
                                         <rect key="frame" x="134.66666666666666" y="16" width="123.99999999999997" height="48"/>
@@ -173,7 +173,7 @@
                                 <color key="backgroundColor" systemColor="systemBackgroundColor"/>
                                 <constraints>
                                     <constraint firstItem="big-lG-WHQ" firstAttribute="top" secondItem="2QC-wh-6oe" secondAttribute="top" constant="16" id="4tK-Nq-1oM"/>
-                                    <constraint firstAttribute="height" constant="122" id="W5d-w6-lg0"/>
+                                    <constraint firstAttribute="height" constant="140" id="W5d-w6-lg0"/>
                                     <constraint firstItem="big-lG-WHQ" firstAttribute="centerX" secondItem="2QC-wh-6oe" secondAttribute="centerX" id="uel-va-eQX"/>
                                     <constraint firstItem="rmL-8k-3nD" firstAttribute="top" secondItem="big-lG-WHQ" secondAttribute="bottom" constant="8" id="9pR-2s-6zC"/>
                                     <constraint firstItem="rmL-8k-3nD" firstAttribute="centerX" secondItem="2QC-wh-6oe" secondAttribute="centerX" id="qWx-5f-7bT"/>
