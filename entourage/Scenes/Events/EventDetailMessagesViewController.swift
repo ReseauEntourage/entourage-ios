@@ -285,11 +285,17 @@ class EventDetailMessagesViewController: UIViewController {
             return reactions
         }
 
+        // Lecture dans une copie locale puis réécriture : `postMessage?.reactions = applying(to: postMessage?.reactions)`
+        // ouvre un accès en écriture sur la propriété pendant qu'on la relit → « Fatal access conflict » (SIGABRT).
         if reactionEvent.chatMessageId == parentCommentId {
-            postMessage?.reactions = applying(to: postMessage?.reactions)
+            guard var post = postMessage else { return }
+            post.reactions = applying(to: post.reactions)
+            postMessage = post
             ui_tableview.reloadData()
         } else if let idx = messages.firstIndex(where: { $0.uid == reactionEvent.chatMessageId }) {
-            messages[idx].reactions = applying(to: messages[idx].reactions)
+            var message = messages[idx]
+            message.reactions = applying(to: message.reactions)
+            messages[idx] = message
             ui_tableview.reloadData()
         }
     }
