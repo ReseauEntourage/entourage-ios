@@ -26,6 +26,8 @@ enum UITestBootstrap {
 
     /// Événements de `GET outings` : `none` (défaut), `interests` ou `zone_only` (voir `OutingsScenario`).
     static let outingsEnvKey = "UITEST_OUTINGS"
+    /// Listes des onglets (groupes, événements, entraide) : `none` (défaut) ou `many` (voir `ListsScenario`).
+    static let listsEnvKey = "UITEST_LISTS"
     /// Démarre directement dans l'onboarding amélioré : `intro` (écran d'accueil) ou `end` (écran de fin).
     static let onboardingEnvKey = "UITEST_ONBOARDING"
     /// Profil de l'inscrit : `riverain` (défaut), `precaire` (`preference == "contribution"`), `isolated` (goal ask_for_help),
@@ -76,6 +78,7 @@ enum UITestBootstrap {
         StubBackend.shared.nextStepScenario = usesSuggestionEngine
             ? (NextStepScenario(rawValue: env[suggestionsScenarioEnvKey] ?? "") ?? .full) : .none
         StubBackend.shared.outingsScenario = OutingsScenario(rawValue: env[outingsEnvKey] ?? "") ?? .none
+        StubBackend.shared.listsScenario = ListsScenario(rawValue: env[listsEnvKey] ?? "") ?? .none
         NetworkManager.sharedInstance.setProtocolClasses([StubURLProtocol.self])
 
         // Faux utilisateur connecté + état propre du parcours de bienvenue.
