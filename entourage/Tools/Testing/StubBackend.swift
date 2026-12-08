@@ -47,6 +47,10 @@ final class StubBackend {
     /// Événements renvoyés par `GET outings` (liste découverte, écran de fin d'onboarding) : `UITEST_OUTINGS`.
     var outingsScenario: OutingsScenario = .none
 
+    /// Listes d'onglets (groupes, événements, entraide) : `none` (défaut, réponses vides) ou `many` (une page pleine
+    /// puis une page courte), par `UITEST_LISTS`. Sert aux tests de pagination.
+    var listsScenario: ListsScenario = .none
+
     /// Scénario du moteur « Votre prochain pas » (`UITEST_SUGGESTIONS`, voir `NextStepScenario`).
     /// Sans scénario (`none`, défaut), le moteur ne propose rien.
     var nextStepScenario: NextStepScenario = .none
@@ -68,6 +72,7 @@ final class StubBackend {
         storedCreated = [:]
         ignoredNextStepIds = []
         outingsScenario = .none
+        listsScenario = .none
         if let url = requestLogURL {
             try? Data().write(to: url)
         }
@@ -167,6 +172,11 @@ final class StubBackend {
            let data = try? JSONEncoder().encode(user),
            let object = try? JSONSerialization.jsonObject(with: data) {
             return (200, Self.json(["user": object]))
+        }
+
+        // Listes longues (`UITEST_LISTS=many`) : groupes, événements, entraide paginés selon `page` et `per`.
+        if method == "GET", listsScenario == .many, let list = pagedList(for: path, request: request) {
+            return (200, Self.json(list))
         }
 
         switch (method, path) {
@@ -321,6 +331,58 @@ final class StubBackend {
         }
     }
 
+
+    // MARK: - Listes longues (pagination)
+
+    /// Nombre d'éléments de plus qu'une page entière : la page 1 est pleine (`per` éléments), la page 2 n'en a que
+    /// `extraItemsOnLastPage`, la page 3 est vide. Ainsi l'app ne peut atteindre la page 2 qu'en défilant.
+    static let extraItemsOnLastPage = 3
+
+    /// Réponse paginée des listes d'onglets quand `listsScenario == .many`, ou `nil` si la route n'en fait pas partie.
+    /// Les identifiants sont disjoints entre listes (groupes 5000+, événements 6000+, mes événements 6500+, demandes
+    /// 7000+, contributions 7500+) pour que les tests reconnaissent d'où vient une cellule.
+    private func pagedList(for path: String, request: URLRequest) -> [String: Any]? {
+        let items = request.url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false) }?.queryItems ?? []
+        let page = max(items.first { $0.name == "page" }?.value.flatMap(Int.init) ?? 1, 1)
+        let per = max(items.first { $0.name == "per" }?.value.flatMap(Int.init) ?? 10, 1)
+        let total = per + Self.extraItemsOnLastPage
+        let indices = ((page - 1) * per ..< min(page * per, total))
+
+        switch path {
+        case "neighborhoods":
+            return ["neighborhoods": indices.map { Self.fakeGroup(id: 5000 + $0) }]
+        case "outings":
+            return ["outings": indices.map { Self.fakeListOuting(id: 6000 + $0) }]
+        case _ where path.hasPrefix("users/") && path.hasSuffix("/outings"):
+            return ["outings": indices.map { Self.fakeListOuting(id: 6500 + $0) }]
+        case "solicitations":
+            return ["solicitations": indices.map { Self.fakeAction(id: 7000 + $0, title: "Demande") }]
+        case "contributions":
+            return ["contributions": indices.map { Self.fakeAction(id: 7500 + $0, title: "Contribution") }]
+        default:
+            return nil
+        }
+    }
+
+    static func fakeGroup(id: Int) -> [String: Any] {
+        ["id": id, "uuid_v2": "uitest-group-\(id)", "name": "Groupe \(id)", "description": "Groupe de test \(id)",
+         "interests": [Any](), "past_outings_count": 0, "future_outings_count": 0, "has_ongoing_outing": false,
+         "members_count": 4, "member": false, "members": [Any](), "user": ["id": 2, "display_name": "Alex Test"]]
+    }
+
+    static func fakeListOuting(id: Int) -> [String: Any] {
+        ["id": id, "uuid": "uitest-outing-\(id)", "uuid_v2": "uitest-outing-\(id)", "status": "open",
+         "title": "Événement \(id)", "online": false, "members_count": 3,
+         "metadata": ["starts_at": "2026-12-20T10:00:00.000+0000", "display_address": "Paris"]]
+    }
+
+    static func fakeAction(id: Int, title: String) -> [String: Any] {
+        ["id": id, "uuid": "uitest-action-\(id)", "uuid_v2": "uitest-action-\(id)", "status": "open",
+         "title": "\(title) \(id)", "description": "\(title) de test \(id)", "section": "services",
+         "author": ["id": 2, "display_name": "Alex Test"], "created_at": apiDateString(Date()),
+         "location": ["latitude": 48.8566, "longitude": 2.3522],
+         "metadata": ["city": "Paris", "display_address": "Paris (75004)"]]
+    }
 
     // MARK: - Liste d'événements (écran de fin d'onboarding)
 
@@ -548,6 +610,14 @@ enum NextStepScenario: String {
     case ignoreWithoutNext = "ignore_without_next"
 
     var ignoreReturnsNext: Bool { self == .full }
+}
+
+/// Réponses des listes d'onglets (`UITEST_LISTS`).
+enum ListsScenario: String {
+    /// Listes vides (comportement par défaut du faux backend).
+    case none
+    /// Chaque liste renvoie une page pleine (`per` éléments), puis `StubBackend.extraItemsOnLastPage` éléments, puis rien.
+    case many
 }
 
 /// Réponses de `GET outings` (`UITEST_OUTINGS`).
