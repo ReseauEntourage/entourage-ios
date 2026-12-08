@@ -74,7 +74,14 @@ final class HomeMyEventCardView: UIControl {
         let place = Self.detailLabel(placeText)
         place.isHidden = placeText.isEmpty
 
-        let badgeRow = UIStackView(arrangedSubviews: [Self.registeredBadge(), UIView()])
+        // Le badge garde sa taille naturelle : seul le filler de droite s'étire.
+        let badge = Self.registeredBadge()
+        badge.setContentHuggingPriority(.required, for: .horizontal)
+        badge.setContentCompressionResistancePriority(.required, for: .horizontal)
+        let badgeFiller = UIView()
+        badgeFiller.setContentHuggingPriority(.defaultLow - 1, for: .horizontal)
+        let badgeRow = UIStackView(arrangedSubviews: [badge, badgeFiller])
+        badgeRow.alignment = .center
 
         let texts = UIStackView(arrangedSubviews: [badgeRow, title, date, place])
         texts.axis = .vertical
@@ -107,8 +114,10 @@ final class HomeMyEventCardView: UIControl {
             textContainer.leadingAnchor.constraint(equalTo: image.trailingAnchor),
             textContainer.trailingAnchor.constraint(equalTo: clip.trailingAnchor),
 
-            texts.topAnchor.constraint(equalTo: textContainer.topAnchor, constant: 12),
-            texts.bottomAnchor.constraint(equalTo: textContainer.bottomAnchor, constant: -12),
+            // Hauteur naturelle des textes, centrés dans la carte : l'espace en trop ne doit pas étirer le badge.
+            texts.centerYAnchor.constraint(equalTo: textContainer.centerYAnchor),
+            texts.topAnchor.constraint(greaterThanOrEqualTo: textContainer.topAnchor, constant: 12),
+            texts.bottomAnchor.constraint(lessThanOrEqualTo: textContainer.bottomAnchor, constant: -12),
             texts.leadingAnchor.constraint(equalTo: textContainer.leadingAnchor, constant: 12),
             texts.trailingAnchor.constraint(equalTo: textContainer.trailingAnchor, constant: -12),
             heightAnchor.constraint(greaterThanOrEqualToConstant: 110)
