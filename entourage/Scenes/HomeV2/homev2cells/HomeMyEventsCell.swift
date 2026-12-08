@@ -74,7 +74,18 @@ final class HomeMyEventCardView: UIControl {
         let place = Self.detailLabel(placeText)
         place.isHidden = placeText.isEmpty
 
-        let badgeRow = UIStackView(arrangedSubviews: [Self.registeredBadge(), UIView()])
+        // Le badge garde sa taille naturelle : épinglé en haut à gauche de sa ligne, sans largeur à ne pas dépasser
+        // (une UIStackView ne sait pas répartir la largeur entre deux vues sans taille intrinsèque, et étirait le badge).
+        let badge = Self.registeredBadge()
+        badge.translatesAutoresizingMaskIntoConstraints = false
+        let badgeRow = UIView()
+        badgeRow.addSubview(badge)
+        NSLayoutConstraint.activate([
+            badge.topAnchor.constraint(equalTo: badgeRow.topAnchor),
+            badge.bottomAnchor.constraint(equalTo: badgeRow.bottomAnchor),
+            badge.leadingAnchor.constraint(equalTo: badgeRow.leadingAnchor),
+            badge.trailingAnchor.constraint(lessThanOrEqualTo: badgeRow.trailingAnchor)
+        ])
 
         let texts = UIStackView(arrangedSubviews: [badgeRow, title, date, place])
         texts.axis = .vertical
@@ -107,8 +118,10 @@ final class HomeMyEventCardView: UIControl {
             textContainer.leadingAnchor.constraint(equalTo: image.trailingAnchor),
             textContainer.trailingAnchor.constraint(equalTo: clip.trailingAnchor),
 
-            texts.topAnchor.constraint(equalTo: textContainer.topAnchor, constant: 12),
-            texts.bottomAnchor.constraint(equalTo: textContainer.bottomAnchor, constant: -12),
+            // Hauteur naturelle des textes, centrés dans la carte : l'espace en trop ne doit pas étirer le badge.
+            texts.centerYAnchor.constraint(equalTo: textContainer.centerYAnchor),
+            texts.topAnchor.constraint(greaterThanOrEqualTo: textContainer.topAnchor, constant: 12),
+            texts.bottomAnchor.constraint(lessThanOrEqualTo: textContainer.bottomAnchor, constant: -12),
             texts.leadingAnchor.constraint(equalTo: textContainer.leadingAnchor, constant: 12),
             texts.trailingAnchor.constraint(equalTo: textContainer.trailingAnchor, constant: -12),
             heightAnchor.constraint(greaterThanOrEqualToConstant: 110)
@@ -137,6 +150,10 @@ final class HomeMyEventCardView: UIControl {
         image.backgroundColor = MyEventsStyle.imageTint
         image.isUserInteractionEnabled = false
         image.isAccessibilityElement = false
+        // La photo remplit la hauteur de la carte mais ne la décide pas : sans cela, sa hauteur naturelle (celle de
+        // l'image téléchargée) rendait la carte très haute et étirait le badge « Inscrit ».
+        image.setContentHuggingPriority(UILayoutPriority(1), for: .vertical)
+        image.setContentCompressionResistancePriority(UILayoutPriority(1), for: .vertical)
         let fallback = placeholderIcon()
         func showFallback() {
             image.contentMode = .center
@@ -189,6 +206,7 @@ final class HomeMyEventCardView: UIControl {
         content.translatesAutoresizingMaskIntoConstraints = false
 
         let badge = UIView()
+        badge.accessibilityIdentifier = "home_my_event_badge"
         badge.backgroundColor = MyEventsStyle.badgeBackground
         badge.layer.cornerRadius = 11
         badge.addSubview(content)
