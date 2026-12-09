@@ -223,12 +223,12 @@ extension EventParamsViewController: UITableViewDataSource, UITableViewDelegate 
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
         switch eventUserType {
         case .Creator:
-            let count = hasRecurrency ? 9 : 8
+            let count = hasRecurrency ? 8 : 7
             return canDuplicateEvent ? count : count - 1
         case .Member:
-            return isRealAuthor ? 5 : 6
+            return isRealAuthor ? 4 : 5
         case .Viewer:
-            return 5
+            return 4
         }
     }
 
@@ -241,24 +241,16 @@ extension EventParamsViewController: UITableViewDataSource, UITableViewDelegate 
             return cell
         }
 
+        // La ligne « Partager » a été remontée dans l'en-tête de la page (improve-event-journey) :
+        // on garde la numérotation d'origine des lignes suivantes (la 1 n'existe plus).
+        let row = indexPath.row + 1
+
         switch eventUserType {
 
         case .Creator:
             // Sans le droit de dupliquer, la ligne 4 est absente : les suivantes remontent d'un cran.
-            let creatorRow = (!canDuplicateEvent && indexPath.row >= 4) ? indexPath.row + 1 : indexPath.row
+            let creatorRow = (!canDuplicateEvent && row >= 4) ? row + 1 : row
             switch creatorRow {
-            case 1:
-                let cell = tableView.dequeueReusableCell(withIdentifier: "cell_cgu", for: indexPath) as! EventParamEditShow
-                cell.populateCell(
-                    title: "event_share_option".localized,
-                    imageName: "ic_share",
-                    showArrow: true,
-                    showSeparator: true,
-                    delegate: self,
-                    type: .share
-                )
-                return cell
-
             case 2:
                 let cell = tableView.dequeueReusableCell(withIdentifier: "cell_cgu", for: indexPath) as! EventParamEditShow
                 cell.populateCell(
@@ -377,18 +369,7 @@ extension EventParamsViewController: UITableViewDataSource, UITableViewDelegate 
             }
 
         case .Member:
-            switch indexPath.row {
-            case 1:
-                let cell = tableView.dequeueReusableCell(withIdentifier: "cell_cgu", for: indexPath) as! EventParamEditShow
-                cell.populateCell(
-                    title: "event_share_option".localized,
-                    imageName: "ic_share",
-                    showArrow: true,
-                    showSeparator: true,
-                    delegate: self,
-                    type: .share
-                )
-                return cell
+            switch row {
             case 2:
                 let cell = tableView.dequeueReusableCell(withIdentifier: "cell_cgu", for: indexPath) as! EventParamEditShow
                 cell.populateCell(
@@ -432,18 +413,7 @@ extension EventParamsViewController: UITableViewDataSource, UITableViewDelegate 
             }
 
         case .Viewer:
-            switch indexPath.row {
-            case 1:
-                let cell = tableView.dequeueReusableCell(withIdentifier: "cell_cgu", for: indexPath) as! EventParamEditShow
-                cell.populateCell(
-                    title: "event_share_option".localized,
-                    imageName: "ic_share",
-                    showArrow: true,
-                    showSeparator: true,
-                    delegate: self,
-                    type: .share
-                )
-                return cell
+            switch row {
             case 2:
                 let cell = tableView.dequeueReusableCell(withIdentifier: "cell_cgu", for: indexPath) as! EventParamEditShow
                 cell.populateCell(
