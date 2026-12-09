@@ -238,7 +238,7 @@ class EventDetailFeedViewController: UIViewController {
 
     // MARK: - Joindre / Quitter (action manuelle)
 
-    func addRemoveMember(isAdd: Bool, showLimitedPlacesToast: Bool = false) {
+    func addRemoveMember(isAdd: Bool) {
         if isAdd {
             // Ré-inscription : le toast « inscription annulée » n'a plus lieu d'être.
             hideUnregisterToast()
@@ -252,33 +252,18 @@ class EventDetailFeedViewController: UIViewController {
 
         SVProgressHUD.show()
         if isAdd {
-            // On rejoint l’événement
-            EventService.joinEvent(eventId: eventId) { _, _ in
+            // On rejoint l’événement : l'écran de confirmation remplace l'ouverture de la conversation.
+            EventService.joinEvent(eventId: eventId) { [weak self] _, error in
                 SVProgressHUD.dismiss()
-                MessagingService.getDetailConversation(conversationId: self.event?.uuid_v2 ?? "") { conversation, error in
-                    if let convId = conversation?.uid {
-                        let sb = UIStoryboard.init(name: StoryboardName.messages, bundle: nil)
-                        if let vc = sb.instantiateViewController(withIdentifier: "detailMessagesVC") as? ConversationDetailMessagesViewController {
-                            vc.setupFromOtherVC(conversationId: convId, title: self.event?.title, isOneToOne: false, conversation: conversation, outingId: self.eventId)
-                            vc.type = "outing"
-
-                            if let presentedVC = UIApplication.shared.keyWindow?.rootViewController?.presentedViewController,
-                               presentedVC is ConversationDetailMessagesViewController {
-                                // Si l'écran est déjà affiché, on ne le recrée pas
-                                presentedVC.dismiss(animated: false) {
-                                    UIApplication.shared.keyWindow?.rootViewController?.present(vc, animated: true)
-                                }
-                                return
-                            }
-
-                            self.present(vc, animated: true) {
-                                if showLimitedPlacesToast {
-                                    SVProgressHUD.showSuccess(withStatus: "event_limited_places_join_toast".localized)
-                                }
-                            }
-                        }
-                    }
+                guard let self = self else { return }
+                if error != nil {
+                    SVProgressHUD.showError(withStatus: "Une erreur est survenue")
+                    return
                 }
+                self.event?.isMember = true
+                self.applyEvent(keepToast: false)
+                self.getEventDetail(hasToRefreshLists: true)
+                self.presentJoinedConfirmation()
             }
         } else {
             // On quitte l’événement
@@ -296,6 +281,30 @@ class EventDetailFeedViewController: UIViewController {
                 }
             }
         }
+    }
+
+    /// Écran de confirmation après « Participer » (écran `S02-Inscription`) : message de bienvenue à envoyer ou « Plus tard ».
+    private func presentJoinedConfirmation() {
+        guard let event = event else { return }
+        let user = UserDefaults.currentUser
+        let joinedModel = EventJoinedModel(event: event, firstName: user?.firstname, gender: user?.gender)
+        joinedModel.close = { [weak self] in
+            self?.dismiss(animated: true)
+        }
+        joinedModel.addToCalendar = { [weak self] in
+            self?.addToCalendar()
+        }
+        joinedModel.send = { [weak self] text, completion in
+            guard let self = self else { completion(false); return }
+            EventService.createPostMessage(eventId: self.eventId, message: text) { error in
+                guard error == nil else { completion(false); return }
+                completion(true)
+                self.dismiss(animated: true) { self.showDiscussion() }
+            }
+        }
+        let host = UIHostingController(rootView: EventJoinedView(model: joinedModel))
+        host.modalPresentationStyle = .fullScreen
+        present(host, animated: true)
     }
 
     func joinLeaveEvent() {
@@ -330,7 +339,7 @@ class EventDetailFeedViewController: UIViewController {
         let modal = EventLimitedPlacesModalViewController(
             onRequestPlace: { [weak self] in
                 self?.dismiss(animated: true) {
-                    self?.addRemoveMember(isAdd: true, showLimitedPlacesToast: true)
+                    self?.addRemoveMember(isAdd: true)
                 }
             },
             onDecline: { [weak self] in

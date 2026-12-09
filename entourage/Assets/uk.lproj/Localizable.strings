@@ -2076,3 +2076,4 @@ Il semble qu'elle n'ait pas sa place sur le réseau,\nmais vous pouvez toujours 
 "event_sheet_faq_title" = "Questions fréquentes";
 "event_detail_settings_a11y" = "Paramètres de l'événement";
 "event_detail_map_a11y" = "Lieu de l'événement sur la carte";
+"event_joined_message_template_noname" = "Bonjour à tous ! J'ai hâte de vous rencontrer !";

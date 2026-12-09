@@ -43,6 +43,9 @@ final class StubBackend {
     /// Faux erreur serveur sur `POST users/onboarding_journey_hidden`.
     var failsJourneyHidden = false
     private var storedJourneyHidden = false
+    /// Fausse erreur serveur sur `POST outings/701/chat_messages` (message de bienvenue après l'inscription) :
+    /// `UITEST_EVENT_CHAT_FAILS=1`.
+    var failsEventChatMessage = false
 
     /// Événements renvoyés par `GET outings` (liste découverte, écran de fin d'onboarding) : `UITEST_OUTINGS`.
     var outingsScenario: OutingsScenario = .none
@@ -70,6 +73,7 @@ final class StubBackend {
         storedJourneyHidden = false
         emitsOnboardingJourney = false
         failsJourneyHidden = false
+        failsEventChatMessage = false
         storedRequests = []
         storedConversationMessages = [Self.firstConversationMessage]
         nextCreatedId = 9000
@@ -220,6 +224,12 @@ final class StubBackend {
 
         case ("GET", "outings"):
             return (200, Self.json(["outings": outings(for: request)]))
+
+        case ("POST", "outings/\(Self.otherOutingId)/chat_messages"):
+            if failsEventChatMessage {
+                return (500, Self.json(["error": ["code": "SERVER_ERROR", "message": "stub failure"]]))
+            }
+            return (201, Self.json(["chat_message": ["id": 1, "content": "ok"]]))
 
         // Page d'un événement (improve-event-journey) : l'événement 701 de la zone « Autres » du moteur.
         case ("GET", "outings/\(Self.otherOutingId)"):

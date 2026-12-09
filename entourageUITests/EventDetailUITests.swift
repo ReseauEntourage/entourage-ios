@@ -10,8 +10,9 @@ final class EventDetailUITests: UITestCase {
         "onboarding.outing.webinar_or_first_steps_skipped", "onboarding.outing.papotages_skipped"
     ]
 
-    private func openEvent(role: String) {
-        launchApp(events: welcomeDone, suggestions: "full", environment: ["UITEST_EVENT_ROLE": role])
+    private func openEvent(role: String, environment: [String: String] = [:]) {
+        launchApp(events: welcomeDone, suggestions: "full",
+                  environment: ["UITEST_EVENT_ROLE": role].merging(environment) { _, new in new })
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 20), "La barre d'onglets doit s'afficher")
         let row = app.descendants(matching: .any)["suggestion_explorer_others-outing-701"].firstMatch
         var tries = 0
@@ -71,8 +72,8 @@ final class EventDetailUITests: UITestCase {
         screenshot("Conversation avec l'organisateur", settle: 1.5)
     }
 
-    func testVisitorJoinSendsTheRegistration() {
-        openEvent(role: "visitor")
+    /// Inscription : modale des places limitées, puis écran de confirmation (S02-Inscription).
+    private func joinAndWaitForConfirmation() {
         app.buttons["event_detail_primary_button"].tap()
         // L'événement a des places limitées : la modale « Réservez votre place » passe d'abord (EN-9376).
         let request = app.buttons["Demander ma place"].firstMatch
@@ -80,7 +81,66 @@ final class EventDetailUITests: UITestCase {
         screenshot("Modale des places limitées", settle: 0.5)
         request.tap()
         waitForRequest("POST outings/701/users")
-        screenshot("Inscription envoyée", settle: 1)
+        XCTAssertTrue(element("event_joined_title").waitForExistence(timeout: 10), "Écran de confirmation de l'inscription")
+    }
+
+    func testVisitorJoinShowsTheConfirmationScreen() {
+        openEvent(role: "visitor")
+        joinAndWaitForConfirmation()
+        XCTAssertTrue(element("event_joined_title").label.hasPrefix("Vous êtes inscrit"), "Titre accordé au genre : \(element("event_joined_title").label)")
+        XCTAssertTrue(element("event_joined_send").exists, "Bouton « Envoyer mon message »")
+        screenshot("Confirmation de l'inscription", settle: 1)
+    }
+
+    func testJoinConfirmationPrefillsTheMessageAndDisablesSendWhenEmpty() {
+        openEvent(role: "visitor")
+        joinAndWaitForConfirmation()
+        let field = element("event_joined_message")
+        scrollTo(field)
+        let text = (field.value as? String) ?? ""
+        XCTAssertTrue(text.hasPrefix("Bonjour à tous ! "), "Message pré-rempli : \(text)")
+        XCTAssertTrue(text.contains("hâte de vous rencontrer"), "Message pré-rempli : \(text)")
+        XCTAssertFalse(text.contains("samedi"), "Le gabarit ne cite plus de jour")
+        XCTAssertTrue(app.buttons["event_joined_send"].isEnabled)
+        screenshot("Message pré-rempli")
+
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.9)).tap()   // curseur en fin de texte
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: text.count + 5))
+        XCTAssertFalse(app.buttons["event_joined_send"].isEnabled, "Bouton inactif champ vide")
+        screenshot("Champ vide, bouton inactif", settle: 0.5)
+    }
+
+    func testJoinConfirmationSendsTheWelcomeMessageThenOpensTheConversation() {
+        openEvent(role: "visitor")
+        joinAndWaitForConfirmation()
+        scrollTo(app.buttons["event_joined_send"])
+        app.buttons["event_joined_send"].tap()
+        waitForRequest("POST outings/701/chat_messages")
+        let sent = requests(matching: "POST outings/701/chat_messages").first
+        let chat = sent?.body["chat_message"] as? [String: Any]
+        XCTAssertTrue((chat?["content"] as? String)?.hasPrefix("Bonjour à tous ! ") == true, "Corps envoyé : \(String(describing: sent))")
+        screenshot("Message envoyé, conversation de l'événement", settle: 1.5)
+    }
+
+    func testJoinConfirmationKeepsTheTextAndShowsAnErrorWhenSendingFails() {
+        openEvent(role: "visitor", environment: ["UITEST_EVENT_CHAT_FAILS": "1"])
+        joinAndWaitForConfirmation()
+        scrollTo(app.buttons["event_joined_send"])
+        app.buttons["event_joined_send"].tap()
+        waitForRequest("POST outings/701/chat_messages")
+        XCTAssertTrue(element("event_joined_error").waitForExistence(timeout: 10), "Message d'erreur d'envoi")
+        XCTAssertTrue(element("event_joined_title").exists, "On reste sur l'écran de confirmation")
+        screenshot("Échec d'envoi", settle: 0.5)
+    }
+
+    func testJoinConfirmationLaterGoesBackWithoutPosting() {
+        openEvent(role: "visitor")
+        joinAndWaitForConfirmation()
+        scrollTo(app.buttons["event_joined_later"])
+        app.buttons["event_joined_later"].tap()
+        XCTAssertTrue(app.buttons["event_detail_primary_button"].waitForExistence(timeout: 10), "Retour sur la page de l'événement")
+        XCTAssertTrue(requests(matching: "POST outings/701/chat_messages").isEmpty, "Rien n'est publié avec « Plus tard »")
+        screenshot("Retour sur la page", settle: 1)
     }
 
     // MARK: - Inscrit

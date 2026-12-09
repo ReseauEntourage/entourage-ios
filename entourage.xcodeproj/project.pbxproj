@@ -681,6 +681,7 @@
 		9BFC869ECFF2130C07D101B3 /* EventDetailViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F36E23549E69F47159792E6 /* EventDetailViewModel.swift */; };
 		DA60B47F7AF1AEBF25FE76D3 /* EventDetailComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = C46D8E03AF27338BD7629140 /* EventDetailComponents.swift */; };
 		4C4D7E2CED4916D5C2BFC9F4 /* EventDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CAF02ADD323ED6768C5243F /* EventDetailView.swift */; };
+		C1E8E88C16D0A4A9C0814CFE /* EventJoinedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F3C9BFE15A932B992F81026 /* EventJoinedView.swift */; };
 		53D7C9D6D1A942CF9496570C /* ConversationsHeaderBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5FB946716604F7EBEE6D173 /* ConversationsHeaderBarView.swift */; };
 		671B17CB453E9377DABE42E0 /* WelcomeJourneyAutoSkipUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA001453330A09ED2CB9A3D3 /* WelcomeJourneyAutoSkipUITests.swift */; };
 		72936E4258FC09BB960849C8 /* SocketManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EFD618FF02B2E54F937FA00 /* SocketManager.swift */; };
@@ -1442,6 +1443,7 @@
 		7F36E23549E69F47159792E6 /* EventDetailViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventDetailViewModel.swift; sourceTree = "<group>"; };
 		C46D8E03AF27338BD7629140 /* EventDetailComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventDetailComponents.swift; sourceTree = "<group>"; };
 		9CAF02ADD323ED6768C5243F /* EventDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventDetailView.swift; sourceTree = "<group>"; };
+		3F3C9BFE15A932B992F81026 /* EventJoinedView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventJoinedView.swift; sourceTree = "<group>"; };
 		777E8CA9AFDBA2DC285F9493 /* BonnesOndesCardCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BonnesOndesCardCell.swift; sourceTree = "<group>"; };
 		81A2350661C0BC3AE1E7AFB6 /* BonnesOndesCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BonnesOndesCardView.swift; sourceTree = "<group>"; };
 		86253553A998914FD3B9CD21 /* HomeCellDonation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeCellDonation.swift; sourceTree = "<group>"; };
@@ -1718,6 +1720,7 @@
 				7F36E23549E69F47159792E6 /* EventDetailViewModel.swift */,
 				C46D8E03AF27338BD7629140 /* EventDetailComponents.swift */,
 				9CAF02ADD323ED6768C5243F /* EventDetailView.swift */,
+				3F3C9BFE15A932B992F81026 /* EventJoinedView.swift */,
 			);
 			path = Events;
 			sourceTree = "<group>";
@@ -3765,6 +3768,7 @@
 				9BFC869ECFF2130C07D101B3 /* EventDetailViewModel.swift in Sources */,
 				DA60B47F7AF1AEBF25FE76D3 /* EventDetailComponents.swift in Sources */,
 				4C4D7E2CED4916D5C2BFC9F4 /* EventDetailView.swift in Sources */,
+				C1E8E88C16D0A4A9C0814CFE /* EventJoinedView.swift in Sources */,
 				02B94C37284F9FB3006059EF /* HomeHelpCell.swift in Sources */,
 				02FE55B7293A20030076F57A /* OnboardingEndViewController.swift in Sources */,
 				02C6E86F28203E1F009D4289 /* ReportGroupSendViewController.swift in Sources */,

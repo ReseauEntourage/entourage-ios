@@ -30,6 +30,8 @@ enum UITestBootstrap {
     static let listsEnvKey = "UITEST_LISTS"
     /// Rôle de l'utilisateur sur l'événement 701 : `visitor` (défaut), `member` ou `organizer`.
     static let eventRoleEnvKey = "UITEST_EVENT_ROLE"
+    /// Le message de bienvenue d'après l'inscription échoue (`1`).
+    static let eventChatFailsEnvKey = "UITEST_EVENT_CHAT_FAILS"
     /// Démarre directement dans l'onboarding amélioré : `intro` (écran d'accueil) ou `end` (écran de fin).
     static let onboardingEnvKey = "UITEST_ONBOARDING"
     /// Profil de l'inscrit : `riverain` (défaut), `precaire` (`preference == "contribution"`), `isolated` (goal ask_for_help),
@@ -81,6 +83,7 @@ enum UITestBootstrap {
             ? (NextStepScenario(rawValue: env[suggestionsScenarioEnvKey] ?? "") ?? .full) : .none
         StubBackend.shared.outingsScenario = OutingsScenario(rawValue: env[outingsEnvKey] ?? "") ?? .none
         StubBackend.shared.eventDetailRole = env[eventRoleEnvKey] ?? "visitor"
+        StubBackend.shared.failsEventChatMessage = env[eventChatFailsEnvKey] == "1"
         StubBackend.shared.listsScenario = ListsScenario(rawValue: env[listsEnvKey] ?? "") ?? .none
         NetworkManager.sharedInstance.setProtocolClasses([StubURLProtocol.self])
 

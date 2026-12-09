@@ -42,4 +42,19 @@ final class RegistrationWordingTests: XCTestCase {
         XCTAssertEqual(RegistrationWording.text("event_unregister_modal_title", gender: "female"),
                        "event_unregister_modal_title".localized)
     }
+
+    /// improve-event-journey : message pré-rempli de l'écran de confirmation (Q12), sans jour ni quartier.
+    func testWelcomeMessageTemplateUsesTheFirstName() {
+        XCTAssertEqual(EventJoinedModel.messageTemplate(firstName: "Paul"),
+                       "Bonjour à tous ! Je m'appelle Paul et j'ai hâte de vous rencontrer !")
+        XCTAssertEqual(EventJoinedModel.messageTemplate(firstName: "  Paul "),
+                       "Bonjour à tous ! Je m'appelle Paul et j'ai hâte de vous rencontrer !")
+    }
+
+    func testWelcomeMessageTemplateWithoutFirstName() {
+        let expected = "Bonjour à tous ! J'ai hâte de vous rencontrer !"
+        XCTAssertEqual(EventJoinedModel.messageTemplate(firstName: nil), expected)
+        XCTAssertEqual(EventJoinedModel.messageTemplate(firstName: ""), expected)
+        XCTAssertEqual(EventJoinedModel.messageTemplate(firstName: "-"), expected)
+    }
 }
