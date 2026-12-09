@@ -47,9 +47,21 @@ final class EventDetailUITests: UITestCase {
         scrollTo(element("event_detail_first_time_link"))
         XCTAssertTrue(app.staticTexts["La garantie conviviale"].exists, "Bloc de garantie")
         XCTAssertTrue(element("event_detail_contact_organizer").exists, "« Contacter l'organisateur »")
-        scrollTo(element("event_detail_sheet_faq"))
+        scrollTo(element("event_detail_sheet_going-alone"))
         XCTAssertTrue(app.staticTexts["Bon à savoir"].exists, "Bloc « Bon à savoir »")
         screenshot("Garantie et fiches")
+    }
+
+    func testVisitorOpensASheetAndComesBack() {
+        openEvent(role: "visitor")
+        scrollTo(element("event_detail_sheet_welcome"))
+        element("event_detail_sheet_welcome").tap()
+        XCTAssertTrue(app.staticTexts["Vous êtes bienvenu·e"].firstMatch.waitForExistence(timeout: 5), "Titre de la fiche")
+        XCTAssertTrue(app.buttons["event_sheet_back_to_event"].exists, "Bouton « Retour à l'événement »")
+        screenshot("Fiche Vous êtes bienvenu·e", settle: 0.5)
+        app.buttons["event_sheet_back_to_event"].tap()
+        XCTAssertTrue(app.buttons["event_detail_primary_button"].waitForExistence(timeout: 5), "Retour sur la page de l'événement")
+        screenshot("Retour à l'événement")
     }
 
     func testVisitorWriteToOrganizerOpensAPrivateConversation() {
@@ -81,7 +93,7 @@ final class EventDetailUITests: UITestCase {
         XCTAssertFalse(element("event_detail_contact_organizer").exists)
         screenshot("Page inscrit", settle: 1)
 
-        scrollTo(element("event_detail_sheet_faq"))
+        scrollTo(element("event_detail_sheet_going-alone"))
         screenshot("Fiches de l'inscrit")
     }
 
@@ -99,7 +111,7 @@ final class EventDetailUITests: UITestCase {
         XCTAssertEqual(app.buttons["event_detail_primary_button"].label, "Annuler l'événement")
         XCTAssertFalse(element("event_detail_write").exists, "Pas d'« Écrire » pour l'organisateur lui-même")
         XCTAssertFalse(element("event_detail_first_time_link").exists)
-        XCTAssertFalse(element("event_detail_sheet_faq").exists, "Pas de « Bon à savoir » pour l'organisateur")
+        XCTAssertFalse(element("event_detail_sheet_going-alone").exists, "Pas de « Bon à savoir » pour l'organisateur")
         screenshot("Page organisateur", settle: 1)
     }
 

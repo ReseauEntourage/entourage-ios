@@ -220,6 +220,8 @@ let Event_detail_full = "View__EventFeed__About"
 let Event_detail_action_participate = "Action__EventFeed__Participate"
 let Event_detail_action_param = "Action__EventFeed__Param"
 let Event_detail_action_post = "Action__EventFeed__NewPost"
+// Fiches « Bon à savoir » : un événement par fiche, `View__EventSheet__<id avec des _>` (welcome, how_it_works, safe_space, going_alone)
+let Event_sheet_view_prefix = "View__EventSheet__"
 
 
 //PreOnboarding

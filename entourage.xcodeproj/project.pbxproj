@@ -676,6 +676,8 @@
 		4F7CE641A48EBB9BB1436A81 /* EventLimitedPlacesModalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75E5B1A516C8C8AB5C153073 /* EventLimitedPlacesModalView.swift */; };
 		DA78D1A43BB0A2F880F33C65 /* EventDetailVisibility.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F0F0429D3772DBE6A7E91AA /* EventDetailVisibility.swift */; };
 		903EA65670703158E02989C0 /* EventSheetCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2ED2E1EC400A8804C988279 /* EventSheetCatalog.swift */; };
+		29590149A39EF267B096E819 /* EventSheetContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = F35CECBD9AE2BDF708BD179B /* EventSheetContent.swift */; };
+		AD79D490AC2863DAFEF0D815 /* EventSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE6828F863436CCCF7E8C91D /* EventSheetView.swift */; };
 		9BFC869ECFF2130C07D101B3 /* EventDetailViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F36E23549E69F47159792E6 /* EventDetailViewModel.swift */; };
 		DA60B47F7AF1AEBF25FE76D3 /* EventDetailComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = C46D8E03AF27338BD7629140 /* EventDetailComponents.swift */; };
 		4C4D7E2CED4916D5C2BFC9F4 /* EventDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CAF02ADD323ED6768C5243F /* EventDetailView.swift */; };
@@ -1435,6 +1437,8 @@
 		75E5B1A516C8C8AB5C153073 /* EventLimitedPlacesModalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventLimitedPlacesModalView.swift; sourceTree = "<group>"; };
 		7F0F0429D3772DBE6A7E91AA /* EventDetailVisibility.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventDetailVisibility.swift; sourceTree = "<group>"; };
 		E2ED2E1EC400A8804C988279 /* EventSheetCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventSheetCatalog.swift; sourceTree = "<group>"; };
+		F35CECBD9AE2BDF708BD179B /* EventSheetContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventSheetContent.swift; sourceTree = "<group>"; };
+		FE6828F863436CCCF7E8C91D /* EventSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventSheetView.swift; sourceTree = "<group>"; };
 		7F36E23549E69F47159792E6 /* EventDetailViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventDetailViewModel.swift; sourceTree = "<group>"; };
 		C46D8E03AF27338BD7629140 /* EventDetailComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventDetailComponents.swift; sourceTree = "<group>"; };
 		9CAF02ADD323ED6768C5243F /* EventDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventDetailView.swift; sourceTree = "<group>"; };
@@ -1709,6 +1713,8 @@
 				75E5B1A516C8C8AB5C153073 /* EventLimitedPlacesModalView.swift */,
 				7F0F0429D3772DBE6A7E91AA /* EventDetailVisibility.swift */,
 				E2ED2E1EC400A8804C988279 /* EventSheetCatalog.swift */,
+				F35CECBD9AE2BDF708BD179B /* EventSheetContent.swift */,
+				FE6828F863436CCCF7E8C91D /* EventSheetView.swift */,
 				7F36E23549E69F47159792E6 /* EventDetailViewModel.swift */,
 				C46D8E03AF27338BD7629140 /* EventDetailComponents.swift */,
 				9CAF02ADD323ED6768C5243F /* EventDetailView.swift */,
@@ -3754,6 +3760,8 @@
 				4F7CE641A48EBB9BB1436A81 /* EventLimitedPlacesModalView.swift in Sources */,
 				DA78D1A43BB0A2F880F33C65 /* EventDetailVisibility.swift in Sources */,
 				903EA65670703158E02989C0 /* EventSheetCatalog.swift in Sources */,
+				29590149A39EF267B096E819 /* EventSheetContent.swift in Sources */,
+				AD79D490AC2863DAFEF0D815 /* EventSheetView.swift in Sources */,
 				9BFC869ECFF2130C07D101B3 /* EventDetailViewModel.swift in Sources */,
 				DA60B47F7AF1AEBF25FE76D3 /* EventDetailComponents.swift in Sources */,
 				4C4D7E2CED4916D5C2BFC9F4 /* EventDetailView.swift in Sources */,

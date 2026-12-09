@@ -703,6 +703,13 @@ struct DeepLinkManager {
         }
     }
 
+    /// Fiche « Bon à savoir » : `…/app/event-sheets/<identifiant>` ; un identifiant inconnu est ignoré.
+    static func showEventSheet(id: String) {
+        DispatchQueue.main.async {
+            EventSheetPresenter.present(sheetId: id, from: AppState.getTopViewController())
+        }
+    }
+
     static func showEventCreation() {
         DispatchQueue.main.async {
             let sb = UIStoryboard(name: StoryboardName.eventCreate, bundle: nil)

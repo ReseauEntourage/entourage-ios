@@ -404,9 +404,9 @@ class EventDetailFeedViewController: UIViewController {
         }
     }
 
-    /// Ouvre une fiche « Bon à savoir » (écran des fiches : tâche 5.2).
+    /// Ouvre une fiche « Bon à savoir » (écran des fiches).
     private func openSheet(id: String) {
-        // Branché avec l'écran des fiches.
+        EventSheetPresenter.present(sheetId: id, from: self)
     }
 
     // MARK: - Création Post / Survey
