@@ -27,6 +27,16 @@ final class RegistrationWordingTests: XCTestCase {
         XCTAssertEqual(RegistrationWording.text(key, gender: "secret"), "Rester inscrit·e")
     }
 
+    /// improve-event-journey : titre de l'écran de confirmation après « Participer ».
+    func testJoinedTitleByGender() {
+        let key = "event_joined_title"
+        XCTAssertEqual(RegistrationWording.text(key, gender: "female"), "Vous êtes inscrite !")
+        XCTAssertEqual(RegistrationWording.text(key, gender: "male"), "Vous êtes inscrit !")
+        XCTAssertEqual(RegistrationWording.text(key, gender: "secret"), "Vous êtes inscrit(e) !")
+        XCTAssertEqual(RegistrationWording.text(key, gender: nil), "Vous êtes inscrit(e) !")
+        XCTAssertEqual(RegistrationWording.text(key, gender: "valeur-inattendue"), "Vous êtes inscrit(e) !")
+    }
+
     func testFallsBackToBaseWhenVariantIsMissing() {
         // Clé sans variante genrée : on retombe sur le libellé de base (ici la clé elle-même, non traduite).
         XCTAssertEqual(RegistrationWording.text("event_unregister_modal_title", gender: "female"),
