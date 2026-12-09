@@ -28,6 +28,8 @@ enum UITestBootstrap {
     static let outingsEnvKey = "UITEST_OUTINGS"
     /// Listes des onglets (groupes, événements, entraide) : `none` (défaut) ou `many` (voir `ListsScenario`).
     static let listsEnvKey = "UITEST_LISTS"
+    /// Rôle de l'utilisateur sur l'événement 701 : `visitor` (défaut), `member` ou `organizer`.
+    static let eventRoleEnvKey = "UITEST_EVENT_ROLE"
     /// Démarre directement dans l'onboarding amélioré : `intro` (écran d'accueil) ou `end` (écran de fin).
     static let onboardingEnvKey = "UITEST_ONBOARDING"
     /// Profil de l'inscrit : `riverain` (défaut), `precaire` (`preference == "contribution"`), `isolated` (goal ask_for_help),
@@ -78,6 +80,7 @@ enum UITestBootstrap {
         StubBackend.shared.nextStepScenario = usesSuggestionEngine
             ? (NextStepScenario(rawValue: env[suggestionsScenarioEnvKey] ?? "") ?? .full) : .none
         StubBackend.shared.outingsScenario = OutingsScenario(rawValue: env[outingsEnvKey] ?? "") ?? .none
+        StubBackend.shared.eventDetailRole = env[eventRoleEnvKey] ?? "visitor"
         StubBackend.shared.listsScenario = ListsScenario(rawValue: env[listsEnvKey] ?? "") ?? .none
         NetworkManager.sharedInstance.setProtocolClasses([StubURLProtocol.self])
 
