@@ -2077,3 +2077,16 @@ Il semble qu'elle n'ait pas sa place sur le réseau,\nmais vous pouvez toujours 
 "event_detail_settings_a11y" = "Paramètres de l'événement";
 "event_detail_map_a11y" = "Lieu de l'événement sur la carte";
 "event_joined_message_template_noname" = "Bonjour à tous ! J'ai hâte de vous rencontrer !";
+"event_detail_reserved_female_label" = "Cet événement est réservé aux femmes";
+"event_detail_registered_banner_title" = "Vous êtes inscrit·e";
+"event_detail_registered_banner_title_female" = "Vous êtes inscrite";
+"event_detail_registered_banner_title_male" = "Vous êtes inscrit";
+"event_detail_registered_banner_action" = "Se désinscrire";
+"event_unregister_modal_title" = "Annuler votre inscription ?";
+"event_unregister_modal_body" = "Votre place sera libérée pour d'autres participants.";
+"event_unregister_modal_confirm" = "Me désinscrire";
+"event_unregister_modal_stay" = "Rester inscrit·e";
+"event_unregister_modal_stay_female" = "Rester inscrite";
+"event_unregister_modal_stay_male" = "Rester inscrit";
+"event_unregister_success_toast" = "Votre inscription a été annulée.";
+"event_unregister_error" = "Une erreur est survenue, votre inscription n'a pas été annulée.";
