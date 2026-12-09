@@ -139,6 +139,12 @@ final class EventDetailViewModel: ObservableObject {
 
     var organizerAvatarURL: String? { event?.author?.avatarURL }
 
+    /// Nom de l'organisateur au format renvoyé par l'API (« Prénom N. »), pour « … sera là pour vous accueillir ».
+    var hostName: String? {
+        guard let name = event?.author?.displayName.trimmingCharacters(in: .whitespaces), !name.isEmpty else { return nil }
+        return name
+    }
+
     var associationLine: String? {
         if isEntourageEvent { return String(format: "event_top_cell_asso".localized, "Entourage") }
         if let partner = event?.author?.partner { return String(format: "event_top_cell_asso".localized, partner.name) }

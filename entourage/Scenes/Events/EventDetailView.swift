@@ -141,7 +141,10 @@ struct EventDetailView: View {
             }
 
             if blocks.showsWelcomeGuarantee { guaranteeBlock(blocks: blocks).padding(.top, 20) }
-            if blocks.showsGoodToKnow { goodToKnowBlock.padding(.top, blocks.showsWelcomeGuarantee ? 12 : 20) }
+            if blocks.showsBeforeTheEvent { beforeTheEventBlock.padding(.top, 20) }
+            if blocks.showsGoodToKnow {
+                goodToKnowBlock.padding(.top, (blocks.showsWelcomeGuarantee || blocks.showsBeforeTheEvent) ? 12 : 20)
+            }
 
             if let coordinate = model.coordinate { map(coordinate).padding(.top, 20) }
 
@@ -346,6 +349,72 @@ struct EventDetailView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    // MARK: Avant l'événement (inscrit)
+
+    /// Encart « Avant l'événement » d'après `V2-S01b-Inscrit` : trois conseils, le premier ouvre la discussion.
+    private var beforeTheEventBlock: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("event_before_title".localized)
+                .font(EventDetailStyle.quicksandBold(15))
+                .foregroundColor(EventDetailStyle.ink)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("event_detail_before_title")
+
+            Button(action: model.actions.showDiscussion) {
+                HStack(spacing: 12) {
+                    beforeTile { Image(systemName: "bubble.left").font(.system(size: 16, weight: .medium)).foregroundColor(EventDetailStyle.orange) }
+                    beforeText(title: "event_before_intro_title".localized, text: "event_before_intro_desc".localized)
+                    Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)).foregroundColor(EventDetailStyle.faint)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(PlainButtonStyle())
+            .accessibilityIdentifier("event_detail_before_intro")
+
+            if let host = model.hostName {
+                HStack(spacing: 12) {
+                    beforeTile {
+                        if let url = model.organizerAvatarURL, !url.isEmpty {
+                            ProfileImageView(urlString: url, size: CGSize(width: 28, height: 28)).frame(width: 28, height: 28)
+                        } else {
+                            Image(systemName: "person.fill").font(.system(size: 16, weight: .medium)).foregroundColor(EventDetailStyle.orange)
+                        }
+                    }
+                    beforeText(title: String(format: "event_before_host_title".localized, host), text: "event_before_host_desc".localized)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("event_detail_before_host")
+            }
+
+            HStack(spacing: 12) {
+                beforeTile { Image(systemName: "heart").font(.system(size: 16, weight: .medium)).foregroundColor(EventDetailStyle.orange) }
+                beforeText(title: "event_before_asis_title".localized, text: "event_before_asis_desc".localized)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("event_detail_before_asis")
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 16).fill(EventDetailStyle.softBackground))
+    }
+
+    private func beforeTile<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        content()
+            .frame(width: 36, height: 36)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Color.white))
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .accessibilityHidden(true)
+    }
+
+    private func beforeText(title: String, text: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(title).font(EventDetailStyle.nunitoBold(14)).foregroundColor(EventDetailStyle.ink)
+            Text(text).font(EventDetailStyle.nunito(12)).foregroundColor(EventDetailStyle.muted)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: Bon à savoir

@@ -43,6 +43,7 @@ final class EventDetailUITests: UITestCase {
         XCTAssertEqual(app.buttons["event_detail_primary_button"].label, "Participer et rejoindre la discussion")
         XCTAssertTrue(element("event_detail_write").exists, "« Écrire » à côté de l'organisateur")
         XCTAssertFalse(element("event_detail_discussion").exists, "Pas de carte de discussion avant l'inscription")
+        XCTAssertFalse(element("event_detail_before_title").exists, "Pas d'encart « Avant l'événement » avant l'inscription")
         screenshot("Page visiteur", settle: 1)
 
         scrollTo(element("event_detail_first_time_link"))
@@ -153,8 +154,26 @@ final class EventDetailUITests: UITestCase {
         XCTAssertFalse(element("event_detail_contact_organizer").exists)
         screenshot("Page inscrit", settle: 1)
 
+        // Encart « Avant l'événement » (add-participant-before-you-come) à la place de la garantie conviviale.
+        scrollTo(element("event_detail_before_intro"))
+        XCTAssertTrue(element("event_detail_before_title").exists, "Titre « Avant l'événement »")
+        XCTAssertTrue(element("event_detail_before_host").label.contains("Alex T. sera là pour vous accueillir"),
+                      "Ligne de l'organisateur : \(element("event_detail_before_host").label)")
+        XCTAssertTrue(element("event_detail_before_asis").exists, "Conseil « Venez comme vous êtes »")
+        screenshot("Avant l'événement")
+
         scrollTo(element("event_detail_sheet_going-alone"))
         screenshot("Fiches de l'inscrit")
+    }
+
+    func testMemberIntroTipOpensTheEventConversation() {
+        openEvent(role: "member")
+        scrollTo(element("event_detail_before_intro"))
+        element("event_detail_before_intro").tap()
+        let opened = NSPredicate { _, _ in self.sentRequests.contains { $0.path.hasPrefix("conversations/") } }
+        let expectation = XCTNSPredicateExpectation(predicate: opened, object: nil)
+        XCTAssertEqual(XCTWaiter().wait(for: [expectation], timeout: 10), .completed, "La conversation de l'événement doit être demandée")
+        screenshot("Conversation de l'événement", settle: 1.5)
     }
 
     func testMemberQuitAsksForConfirmation() {
@@ -171,6 +190,7 @@ final class EventDetailUITests: UITestCase {
         XCTAssertEqual(app.buttons["event_detail_primary_button"].label, "Annuler l'événement")
         XCTAssertFalse(element("event_detail_write").exists, "Pas d'« Écrire » pour l'organisateur lui-même")
         XCTAssertFalse(element("event_detail_first_time_link").exists)
+        XCTAssertFalse(element("event_detail_before_title").exists, "Pas d'encart « Avant l'événement » pour l'organisateur")
         XCTAssertFalse(element("event_detail_sheet_going-alone").exists, "Pas de « Bon à savoir » pour l'organisateur")
         screenshot("Page organisateur", settle: 1)
     }
