@@ -231,9 +231,10 @@ final class EN9903JoinConfirmationUITests: EventJourneyUITestCase {
     func testEN9903_F10_fullEventShowsTheSameScreenWithNoRequestWording() {
         openEvent(role: "visitor", variant: "full")
         app.buttons["event_detail_primary_button"].tap()
-        let request = app.buttons["Demander ma place"].firstMatch
-        XCTAssertTrue(request.waitForExistence(timeout: 10), "Modale des places limitées")
-        request.tap()
+        let join = element("event_limited_places_join")
+        XCTAssertTrue(join.waitForExistence(timeout: 10), "Modale des places limitées")
+        XCTAssertEqual(join.label, "Je m'inscris")
+        join.tap()
         XCTAssertTrue(element("event_joined_title").waitForExistence(timeout: 10), "Écran de confirmation")
         XCTAssertTrue(element("event_joined_title").label.hasPrefix("Vous êtes inscrit"), "L'inscription est confirmée : \(element("event_joined_title").label)")
         for word in ["demande envoyée", "transmise", "confirmera"] {
@@ -242,15 +243,31 @@ final class EN9903JoinConfirmationUITests: EventJourneyUITestCase {
         screenshot("Événement complet", settle: 1)
     }
 
-    /// Écart connu : le ticket (commentaire du 9 décembre) reformule la modale « Réservez votre place ! » sans notion
-    /// de demande ; le libellé attend le produit (tâche 6.6) et la modale dit encore « Demander ma place ».
+    /// Décision du PM (10 décembre) : la modale ne parle plus de « demande » (le serveur inscrit tout de suite).
     func testEN9903_X1_limitedPlacesModalHasNoRequestWording() {
         openEvent(role: "visitor")
         app.buttons["event_detail_primary_button"].tap()
-        XCTAssertTrue(app.buttons["Demander ma place"].firstMatch.waitForExistence(timeout: 10) || app.staticTexts.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(element("event_limited_places_title").waitForExistence(timeout: 10), "Modale des places limitées")
         screenshot("Modale des places limitées", settle: 0.5)
-        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'demand'")).count, 0,
-                       "La modale ne doit plus parler de « demande » (libellé produit en attente)")
+        XCTAssertEqual(element("event_limited_places_title").label, "Places limitées")
+        XCTAssertTrue(labels(containing: "Le nombre de places est limité. En vous inscrivant, vous rejoignez la discussion de l'événement.").count >= 1,
+                      "Texte de la modale : \(app.staticTexts.allElementsBoundByIndex.map(\.label))")
+        XCTAssertFalse(labels(containing: "Un empêchement ? Pensez à vous désinscrire pour laisser votre place.").isEmpty, "Rappel de désinscription conservé")
+        XCTAssertEqual(element("event_limited_places_join").label, "Je m'inscris")
+        for word in ["demand", "confirme", "sur demande", "notification, SMS"] {
+            XCTAssertTrue(labels(containing: word).isEmpty, "La modale ne doit plus parler de « \(word) »")
+            XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", word)).count, 0, "Aucun bouton « \(word) »")
+        }
+    }
+
+    func testEN9903_X2_declineClosesTheModalWithoutRegistering() {
+        openEvent(role: "visitor")
+        app.buttons["event_detail_primary_button"].tap()
+        XCTAssertTrue(element("event_limited_places_decline").waitForExistence(timeout: 10))
+        element("event_limited_places_decline").tap()
+        XCTAssertTrue(app.buttons["event_detail_primary_button"].waitForExistence(timeout: 6), "Retour sur la page")
+        XCTAssertFalse(element("event_limited_places_title").exists)
+        XCTAssertTrue(requests(matching: "POST outings/701/users").isEmpty, "Aucune inscription envoyée")
     }
 }
 
