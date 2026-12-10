@@ -1454,6 +1454,7 @@ Choose a topic to get started.";
 
 "home_v2_title_pedago" = "Everything you need to know";
 "home_v2_subtitle_pedago" = "Fighting precarity, like everything else, can be learned!";
+"home_v2_see_all" = "See all";
 "home_v2_btn_more_pedago" = "View all articles";
 
 "home_v2_pedago_item_tag_all" = "All";
@@ -2066,7 +2067,7 @@ Choose a topic to get started.";
 "home_v2_welcome_celebration_desc" = "Your onboarding journey is complete. You now have all the tools to take action and create connections around you.";
 "home_v2_welcome_celebration_btn" = "Let's go!";
 "home_v2_welcome_todo" = "To do";
-"home_v2_welcome_skip" = "Skip this step";
+"home_v2_welcome_skip" = "Skip";
 "home_v2_welcome_skipped" = "Skipped";
 "home_v2_welcome_redo" = "Discover this step";
 "home_v2_welcome_done" = "Done";
@@ -2531,14 +2532,13 @@ Choose a topic to get started.";
 "event_unregister_error" = "An error occurred, your registration was not cancelled.";
 
 /* Home: "Mes événements" block (EN-9899) */
-"home_my_events_title" = "My events";
+"home_my_events_title" = "Upcoming events";
 "home_my_events_badge" = "Registered";
 "home_my_events_badge_a11y" = "Registered";
 "home_my_events_online" = "Online";
 "home_my_events_empty_tagline" = "Meet your neighbours";
-"home_my_events_empty_subtitle" = "Gatherings near you to share friendly moments.";
-"home_my_events_see_all" = "See all";
-"home_my_events_cta_discover" = "See events";
+"home_my_events_empty_subtitle" = "There are no events at the moment.\nYou can propose one and invite your neighbours.";
+"home_my_events_cta_guide" = "Read the guide to organise an event";
 "home_my_events_cta_propose" = "Propose an event";
 "event_detail_quit_button" = "Leave the event";
 "event_detail_share_a11y" = "Share the event";

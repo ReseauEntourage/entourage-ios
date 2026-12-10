@@ -775,45 +775,17 @@ final class NextStepSuggestionTests: XCTestCase {
         XCTAssertEqual(provider.fetchCount, 2)
     }
 
-    /// Le parcours de bienvenue masque la card : pas d'appel, puis un appel dès qu'il se termine.
-    func testNoCallWhileTheWelcomeJourneyIsDisplayed() throws {
+    /// EN-9938 : le parcours de bienvenue ne retient plus le moteur. Il est appelé au premier affichage de la home,
+    /// une seule fois tant qu'aucun geste n'a eu lieu, que le parcours soit affiché ou non.
+    func testTheEngineIsCalledAtFirstDisplayWhateverTheWelcomeJourney() throws {
         let provider = FakeProvider()
         provider.payload = SuggestionPayload(hero: hero(1), explorer: [])
         let coordinator = SuggestionCoordinator(provider: provider, presentSnackbar: { _, _, _, _ in }, navigator: { _ in })
-        coordinator.setSuppressed(true)
-        coordinator.refreshIfNeeded()
-        XCTAssertEqual(provider.fetchCount, 0)
-        coordinator.setSuppressed(false)
-        XCTAssertEqual(provider.fetchCount, 1)
-    }
-
-    /// Comme Android : la home démarre retenue. `viewWillAppear` tourne avant la réponse du résumé de la home ;
-    /// le moteur n'est appelé qu'une fois le parcours de bienvenue connu, et une seule fois.
-    func testNoCallBeforeTheHomeKnowsTheWelcomeJourney() throws {
-        let provider = FakeProvider()
-        provider.payload = SuggestionPayload(hero: hero(1), explorer: [])
-        let coordinator = SuggestionCoordinator(provider: provider, presentSnackbar: { _, _, _, _ in }, navigator: { _ in },
-                                                startsSuppressed: true)
         coordinator.homeWillAppear()
-        coordinator.refreshIfNeeded()    // viewWillAppear, avant la réponse du résumé
-        XCTAssertEqual(provider.fetchCount, 0)
-        coordinator.setSuppressed(false) // le résumé dit : pas de parcours de bienvenue
+        coordinator.refreshIfNeeded()    // viewWillAppear, avant la réponse du résumé : le parcours n'y change rien
         XCTAssertEqual(provider.fetchCount, 1)
+        XCTAssertNotNil(coordinator.payload?.hero, "La suggestion est disponible pour s'afficher sous le carrousel")
         coordinator.refreshIfNeeded()    // retour sur la home sans geste
-        XCTAssertEqual(provider.fetchCount, 1)
-    }
-
-    /// Le résumé montre le parcours de bienvenue : toujours aucun appel, puis un appel dès qu'il se termine.
-    func testNoCallWhenTheSummaryShowsTheWelcomeJourney() throws {
-        let provider = FakeProvider()
-        provider.payload = SuggestionPayload(hero: hero(1), explorer: [])
-        let coordinator = SuggestionCoordinator(provider: provider, presentSnackbar: { _, _, _, _ in }, navigator: { _ in },
-                                                startsSuppressed: true)
-        coordinator.refreshIfNeeded()
-        coordinator.setSuppressed(true)  // le résumé dit : parcours de bienvenue affiché
-        coordinator.refreshIfNeeded()
-        XCTAssertEqual(provider.fetchCount, 0)
-        coordinator.setSuppressed(false) // le parcours se termine
         XCTAssertEqual(provider.fetchCount, 1)
     }
 
@@ -832,9 +804,8 @@ final class NextStepSuggestionTests: XCTestCase {
     /// s'affiche, sans quitter la home.
     func testHeroShowsOnceTheBackendHasRemovedTheHiddenWelcomeJourney() throws {
         let provider = DeferredProvider()
-        let coordinator = SuggestionCoordinator(provider: provider, presentSnackbar: { _, _, _, _ in }, navigator: { _ in },
-                                                startsSuppressed: true)
-        coordinator.setSuppressed(false)       // parcours masqué dans l'app
+        let coordinator = SuggestionCoordinator(provider: provider, presentSnackbar: { _, _, _, _ in }, navigator: { _ in })
+        coordinator.refreshIfNeeded()          // premier affichage de la home
         XCTAssertEqual(provider.pending.count, 1)
         coordinator.journeyRemovedOnServer()   // le backend répond au masquage pendant l'appel en cours
         XCTAssertEqual(provider.pending.count, 1)
@@ -984,11 +955,8 @@ final class NextStepSuggestionTests: XCTestCase {
         XCTAssertEqual(events.first?.parameters["reason"] as? String, "error")
     }
 
-    func testNullEventIsNotLoggedDuringWelcomeJourneyOrWithAHero() throws {
+    func testNullEventIsNotLoggedWithAHero() throws {
         let provider = FakeProvider()
-        let suppressed = SuggestionCoordinator(provider: provider, presentSnackbar: { _, _, _, _ in }, navigator: { _ in }, startsSuppressed: true)
-        XCTAssertTrue(capturingEvents { suppressed.refreshIfNeeded() }.isEmpty)
-
         provider.payload = SuggestionPayload(hero: hero(1), explorer: [])
         let active = SuggestionCoordinator(provider: provider, presentSnackbar: { _, _, _, _ in }, navigator: { _ in })
         XCTAssertTrue(capturingEvents { active.refresh() }.isEmpty)

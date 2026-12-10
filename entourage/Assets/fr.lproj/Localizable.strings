@@ -1507,6 +1507,7 @@ Choisissez un sujet pour démarrer.";
 
 "home_v2_title_pedago" = "Tout savoir pour passer à l‘action";
 "home_v2_subtitle_pedago" = "Combattre la précarité, c’est comme tout, ça s’apprend !";
+"home_v2_see_all" = "Voir tout";
 "home_v2_btn_more_pedago" = "Consulter tous les articles";
 
 
@@ -2113,7 +2114,7 @@ Choisissez un sujet pour démarrer.";
 "home_v2_welcome_celebration_desc" = "Votre parcours d'intégration est terminé. Vous avez désormais toutes les clés pour agir et créer du lien autour de vous.";
 "home_v2_welcome_celebration_btn" = "C'est parti !";
 "home_v2_welcome_todo" = "À faire";
-"home_v2_welcome_skip" = "Passer cette étape";
+"home_v2_welcome_skip" = "Passer";
 "home_v2_welcome_skipped" = "Passée";
 "home_v2_welcome_redo" = "Découvrir cette étape";
 "home_v2_welcome_done" = "Terminé";
@@ -2556,14 +2557,13 @@ Choisissez un sujet pour démarrer.";
 "event_unregister_error" = "Une erreur est survenue, votre inscription n'a pas été annulée.";
 
 /* Home: "Mes événements" block (EN-9899) */
-"home_my_events_title" = "Mes événements";
+"home_my_events_title" = "Événements à venir";
 "home_my_events_badge" = "Inscrit";
 "home_my_events_badge_a11y" = "Inscrit";
 "home_my_events_online" = "En visio";
 "home_my_events_empty_tagline" = "Rencontrez vos voisins";
-"home_my_events_empty_subtitle" = "Des rencontres près de chez vous pour vivre des moments de convivialité.";
-"home_my_events_see_all" = "Tout voir";
-"home_my_events_cta_discover" = "Voir les événements";
+"home_my_events_empty_subtitle" = "Il n'y a pas d'événements pour le moment.\nVous pouvez en proposer un et inviter vos voisins.";
+"home_my_events_cta_guide" = "Lire le guide pour organiser un événement";
 "home_my_events_cta_propose" = "Proposer un événement";
 "event_detail_quit_button" = "Quitter l'événement";
 "event_detail_share_a11y" = "Partager l'événement";
