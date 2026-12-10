@@ -36,7 +36,8 @@ final class EventDetailVisibilityTests: XCTestCase {
         let blocks = EventDetailVisibility.blocks(role: .participant, eventEnd: date("2026-12-06T17:00:00+01:00"),
                                                   now: date("2026-12-04T10:00:00+01:00"), calendar: calendar)
         XCTAssertFalse(blocks.showsWelcomeGuarantee)
-        XCTAssertFalse(blocks.showsContactOrganizer)
+        // Retour d'Alex (10 décembre) : le lien de contact est dans « Avant l'événement ».
+        XCTAssertTrue(blocks.showsContactOrganizer)
         XCTAssertTrue(blocks.showsWriteToOrganizer)
         XCTAssertTrue(blocks.showsBeforeTheEvent)
         XCTAssertTrue(blocks.showsGoodToKnow)

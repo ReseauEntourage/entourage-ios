@@ -151,7 +151,8 @@ final class EventDetailUITests: UITestCase {
         XCTAssertEqual(app.buttons["event_detail_primary_button"].label, "Quitter l'événement")
         XCTAssertTrue(element("event_detail_discussion").exists, "Carte « Discussion de groupe »")
         XCTAssertFalse(element("event_detail_first_time_link").exists, "Pas de garantie d'accueil pour un inscrit")
-        XCTAssertFalse(element("event_detail_contact_organizer").exists)
+        // Retour d'Alex (10 décembre) : « Contacter l'organisateur » est dans l'encart « Avant l'événement ».
+        XCTAssertTrue(element("event_detail_contact_organizer").exists, "« Contacter l'organisateur » dans « Avant l'événement »")
         screenshot("Page inscrit", settle: 1)
 
         // Encart « Avant l'événement » (add-participant-before-you-come) à la place de la garantie conviviale.

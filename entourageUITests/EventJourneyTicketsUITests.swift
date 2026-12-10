@@ -341,6 +341,28 @@ final class EN9906EventPageUITests: EventJourneyUITestCase {
         screenshot("Conversation privée", settle: 1.5)
     }
 
+    /// Retour d'Alex (10 décembre) : le lien « Contacter l'organisateur » est aussi dans « Avant l'événement » (inscrit).
+    func testEN9906_N2c_contactOrganizerLinkInBeforeTheEventOpensThePrivateConversation() {
+        openEvent(role: "member")
+        scrollTo(element("event_detail_contact_organizer"))
+        element("event_detail_contact_organizer").tap()
+        let request = waitForRequest("POST conversations")
+        XCTAssertEqual("\((request?.body["conversation"] as? [String: Any])?["user_id"] ?? "")", "2", "Même conversation que « Écrire »")
+        screenshot("Conversation privée depuis Avant l'événement", settle: 1.5)
+    }
+
+    /// Retour d'Alex (10 décembre) : le bouton du bas flotte sans bandeau blanc et la page garde de la place en
+    /// fin de défilement, pour que le dernier bloc passe au-dessus de lui.
+    func testEN9906_N6_bottomButtonFloatsAndTheLastBlockScrollsAboveIt() {
+        openEvent(role: "visitor")
+        for _ in 0..<12 { app.swipeUp() }
+        let button = app.buttons["event_detail_primary_button"]
+        let lastRow = element("event_detail_sheet_faq")
+        XCTAssertTrue(lastRow.exists, "Dernière ligne du « Bon à savoir »")
+        XCTAssertLessThanOrEqual(lastRow.frame.maxY, button.frame.minY + 1, "La fin de la page passe au-dessus du bouton")
+        screenshot("Fin de page au-dessus du bouton", settle: 0.5)
+    }
+
     func testEN9906_N2b_contactOrganizerLinkOpensTheSamePrivateConversation() {
         openEvent(role: "visitor")
         scrollTo(element("event_detail_contact_organizer"))
@@ -383,9 +405,11 @@ final class EN9906EventPageUITests: EventJourneyUITestCase {
         openEvent(role: "member")
         XCTAssertTrue(element("event_detail_write").exists, "« Écrire » reste visible pour un inscrit")
         XCTAssertFalse(element("event_detail_first_time_link").exists, "Pas de garantie pour un inscrit")
-        XCTAssertFalse(element("event_detail_contact_organizer").exists, "« Contacter l'organisateur » réservé au non-inscrit")
         scrollTo(element("event_detail_before_title"))
         XCTAssertTrue(element("event_detail_before_title").exists, "Encart « Avant l'événement »")
+        XCTAssertTrue(element("event_detail_contact_organizer").exists, "« Contacter l'organisateur » dans « Avant l'événement »")
+        XCTAssertGreaterThan(element("event_detail_contact_organizer").frame.minY, element("event_detail_before_title").frame.minY,
+                             "Le lien est sous le titre de l'encart")
         scrollTo(element("event_detail_sheet_going-alone"))
         screenshot("Page inscrit", settle: 0.5)
     }
@@ -591,6 +615,28 @@ final class EN9912SheetsUITests: EventJourneyUITestCase {
         XCTAssertTrue(labels(containing: "Oui, les événements Entourage sont gratuits.").isEmpty, "La première se replie")
         XCTAssertFalse(labels(containing: "Posez-la à l'organisateur").isEmpty, "Encadré « Une autre question ? »")
         screenshot("Deuxième réponse dépliée", settle: 0.5)
+    }
+
+    /// Photos ajoutées par le PM dans la maquette (10 décembre) : quatre fiches ont une photo de 180 pt en tête,
+    /// la fiche « Questions fréquentes » n'en a pas.
+    func testEN9912_N8_fourSheetsStartWithA180PointPhotoAndTheFaqHasNone() {
+        openEvent(role: "visitor")
+        for id in Self.sheetIds {
+            scrollTo(element("event_detail_sheet_\(id)"))
+            element("event_detail_sheet_\(id)").tap()
+            XCTAssertTrue(element("event_sheet_\(id)").waitForExistence(timeout: 6), "Fiche \(id)")
+            let photo = element("event_sheet_hero")
+            if id == "faq" {
+                XCTAssertFalse(photo.exists, "Pas de photo sur la fiche « Questions fréquentes »")
+            } else {
+                XCTAssertTrue(photo.waitForExistence(timeout: 4), "Photo en tête de la fiche \(id)")
+                XCTAssertEqual(photo.frame.height, 180, accuracy: 1, "Photo de 180 pt sur la fiche \(id)")
+                XCTAssertFalse(photo.label.isEmpty, "Description de la photo pour VoiceOver sur la fiche \(id)")
+                screenshot("Photo de la fiche \(id)", settle: 0.5)
+            }
+            app.buttons["event_sheet_back_to_event"].tap()
+            XCTAssertTrue(app.buttons["event_detail_primary_button"].waitForExistence(timeout: 6))
+        }
     }
 
     /// « Comment ça se passe » se termine par un bloc « Questions fréquentes » qui mène à la fiche du même nom.
