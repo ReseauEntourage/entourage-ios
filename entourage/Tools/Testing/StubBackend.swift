@@ -57,6 +57,13 @@ final class StubBackend {
     /// Rôle de l'utilisateur sur l'événement 701 renvoyé par `GET outings/701` (`UITEST_EVENT_ROLE`) :
     /// `visitor` (défaut), `member` (inscrit) ou `organizer` (organisateur).
     var eventDetailRole: String = "visitor"
+    /// Variante de l'événement 701 (`UITEST_EVENT_VARIANT`) : `no_author` (sans organisateur), `past` (jour passé),
+    /// `full` (toutes les places prises), `unlimited` (sans limite de places), `load_fails` (le détail répond une erreur serveur).
+    var eventVariant: String = ""
+    /// Fausse erreur serveur sur `POST outings/701/users` (« Participer ») : `UITEST_EVENT_JOIN_FAILS=1`.
+    var failsEventJoin = false
+    /// Fausse erreur serveur sur `POST conversations` (« Écrire » à l'organisateur) : `UITEST_CONVERSATION_FAILS=1`.
+    var failsConversationCreate = false
 
     /// Scénario du moteur « Votre prochain pas » (`UITEST_SUGGESTIONS`, voir `NextStepScenario`).
     /// Sans scénario (`none`, défaut), le moteur ne propose rien.
@@ -233,8 +240,33 @@ final class StubBackend {
 
         // Page d'un événement (improve-event-journey) : l'événement 701 de la zone « Autres » du moteur.
         case ("GET", "outings/\(Self.otherOutingId)"):
-            lock.lock(); let role = eventDetailRole; lock.unlock()
-            return (200, Self.json(["outing": Self.fakeEventDetail(id: Self.otherOutingId, role: role)]))
+            lock.lock(); let role = eventDetailRole; let variant = eventVariant; lock.unlock()
+            if variant == "load_fails" {
+                return (500, Self.json(["error": ["code": "SERVER_ERROR", "message": "stub failure"]]))
+            }
+            return (200, Self.json(["outing": Self.fakeEventDetail(id: Self.otherOutingId, role: role, variant: variant)]))
+
+        // « Participer » : le serveur accepte toujours (pas de validation par l'organisateur) ; le détail relu ensuite
+        // montre alors l'utilisateur inscrit, et désinscrit après « Quitter ».
+        case ("POST", "outings/\(Self.otherOutingId)/users"):
+            lock.lock(); let fails = failsEventJoin; lock.unlock()
+            if fails {
+                return (500, Self.json(["error": ["code": "SERVER_ERROR", "message": "stub failure"]]))
+            }
+            lock.lock(); eventDetailRole = "member"; lock.unlock()
+            return (200, Self.json(["user": ["id": 1, "display_name": "Camille Test", "status": "accepted"]]))
+
+        case ("DELETE", "outings/\(Self.otherOutingId)/users/1"):
+            lock.lock(); eventDetailRole = "visitor"; lock.unlock()
+            return (200, Self.json(["user": ["id": 1, "status": "cancelled"]]))
+
+        // « Écrire » / « Contacter l'organisateur » : conversation privée (idempotente côté serveur).
+        case ("POST", "conversations"):
+            lock.lock(); let fails = failsConversationCreate; lock.unlock()
+            if fails {
+                return (500, Self.json(["error": ["code": "SERVER_ERROR", "message": "stub failure"]]))
+            }
+            return (201, Self.json(["conversation": conversationJSON()]))
 
 
         // --- Moteur « Votre prochain pas » (EN-9473)
@@ -390,17 +422,29 @@ final class StubBackend {
     }
 
     /// Détail d'un événement vu par l'utilisateur 1 (Camille Test) : organisateur (auteur = 1), inscrit ou simple visiteur.
-    static func fakeEventDetail(id: Int, role: String) -> [String: Any] {
+    static func fakeEventDetail(id: Int, role: String, variant: String = "") -> [String: Any] {
         let isOrganizer = role == "organizer"
         let isMember = role == "member" || isOrganizer
-        return ["id": id, "uuid": "uitest-outing-\(id)", "uuid_v2": "uitest-outing-\(id)", "status": "open",
-                "title": "Café partagé du 11e", "description": "Un café pour se rencontrer, sans rien à préparer.",
-                "online": false, "members_count": 4, "member": isMember, "members": [Any](),
-                "interests": ["cuisine"],
-                "author": ["id": isOrganizer ? 1 : 2, "display_name": isOrganizer ? "Camille T." : "Alex T."],
-                "location": ["latitude": 48.8566, "longitude": 2.3522],
-                "metadata": ["starts_at": "2030-06-15T14:00:00.000+0000", "ends_at": "2030-06-15T16:00:00.000+0000",
-                             "display_address": "12 rue des Lilas, 75011 Paris", "place_limit": 20]]
+        var metadata: [String: Any] = ["starts_at": "2030-06-15T14:00:00.000+0000", "ends_at": "2030-06-15T16:00:00.000+0000",
+                                       "display_address": "12 rue des Lilas, 75011 Paris", "place_limit": 20]
+        if variant == "past" {
+            metadata["starts_at"] = "2020-06-15T14:00:00.000+0000"
+            metadata["ends_at"] = "2020-06-15T16:00:00.000+0000"
+        }
+        var detail: [String: Any] = [
+            "id": id, "uuid": "uitest-outing-\(id)", "uuid_v2": "uitest-outing-\(id)", "status": "open",
+            "title": "Café partagé du 11e", "description": "Un café pour se rencontrer, sans rien à préparer.",
+            "online": false, "members_count": variant == "full" ? 20 : 4, "member": isMember, "members": [Any](),
+            "interests": ["cuisine"],
+            "author": ["id": isOrganizer ? 1 : 2, "display_name": isOrganizer ? "Camille T." : "Alex T."],
+            "location": ["latitude": 48.8566, "longitude": 2.3522],
+            "metadata": metadata]
+        if variant == "no_author" { detail.removeValue(forKey: "author") }
+        if variant == "unlimited" {
+            metadata.removeValue(forKey: "place_limit")
+            detail["metadata"] = metadata
+        }
+        return detail
     }
 
     static func fakeListOuting(id: Int) -> [String: Any] {
@@ -579,6 +623,12 @@ final class StubBackend {
     private func addEvent(_ event: String) {
         lock.lock(); defer { lock.unlock() }
         if !storedEvents.contains(event) { storedEvents.append(event) }
+    }
+
+    /// Événement de suivi (Firebase) reçu par la couture `AnalyticsLoggerManager.eventSink` : journalisé comme une
+    /// requête `ANALYTICS <nom>` pour que les tests vérifient qu'un écran ou une action est bien mesuré.
+    func recordAnalytics(name: String) {
+        record(RecordedRequest(method: "ANALYTICS", path: name, body: [:]))
     }
 
     private func record(_ request: RecordedRequest) {
