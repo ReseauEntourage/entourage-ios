@@ -291,6 +291,20 @@ final class EN9906EventPageUITests: EventJourneyUITestCase {
         screenshot("Bon à savoir")
     }
 
+    /// Spec : « dans ce bloc, sous les engagements, un bandeau « Première fois ? » », puis « Contacter l'organisateur ».
+    func testEN9906_N5_firstTimeBannerIsBelowTheThreeGuarantees() {
+        openEvent(role: "visitor")
+        scrollTo(element("event_detail_contact_organizer"))
+        let lastGuarantee = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "Moment de partage")).firstMatch
+        let banner = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "Première fois ?")).firstMatch
+        XCTAssertTrue(lastGuarantee.exists, "Dernier engagement affiché")
+        XCTAssertTrue(banner.exists, "Bandeau affiché")
+        XCTAssertGreaterThan(banner.frame.minY, lastGuarantee.frame.minY, "Le bandeau est sous les engagements")
+        XCTAssertGreaterThan(element("event_detail_contact_organizer").frame.minY, banner.frame.minY,
+                             "« Contacter l'organisateur » est sous le bandeau")
+        screenshot("Bandeau sous les engagements", settle: 0.5)
+    }
+
     /// Décision du PM (10 décembre) : les libellés de la maquette font foi pour les trois engagements.
     func testEN9906_X1_guaranteeWordingMatchesTheMockup() {
         openEvent(role: "visitor")

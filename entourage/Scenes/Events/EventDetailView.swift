@@ -364,12 +364,12 @@ struct EventDetailView: View {
                 .foregroundColor(EventDetailStyle.ink)
                 .accessibilityAddTraits(.isHeader)
 
-            firstTimeBanner
-
             guaranteeRow(symbol: "gift", boldKey: "event_detail_guarantee_free", textKey: "event_detail_guarantee_free_desc")
             guaranteeRow(symbol: "heart", boldKey: "event_detail_guarantee_inclusive", textKey: "event_detail_guarantee_inclusive_desc")
             guaranteeRow(symbol: "bubble.left.and.bubble.right", boldKey: "event_detail_guarantee_friendly",
                          textKey: "event_detail_guarantee_friendly_desc")
+
+            firstTimeBanner
 
             // Sans organisateur identifié, il n'y a personne à contacter.
             if blocks.showsContactOrganizer && model.hostName != nil {
@@ -392,7 +392,7 @@ struct EventDetailView: View {
     }
 
     /// Bandeau « Première fois ? » (commentaire Jira EN-9906) : absent du markup de la maquette,
-    /// placé en tête du bloc, avec le lien vers la fiche « Comment ça se passe ».
+    /// placé sous les trois engagements, avec le lien vers la fiche « Comment ça se passe ».
     private var firstTimeBanner: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("event_detail_first_time_title".localized)
