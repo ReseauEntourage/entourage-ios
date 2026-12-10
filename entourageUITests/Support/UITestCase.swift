@@ -79,9 +79,10 @@ class UITestCase: XCTestCase {
     ///   - suggestions: scénario du faux moteur « Votre prochain pas » (`full`, `explorer_only`, `ignore_without_next`, `none`) ;
     ///     nil = aucune suggestion (le vrai fournisseur n'est pas activé).
     func launchApp(events: [String] = [], lastConnectionDaysAgo: Int? = nil, accountAgeDays: Int? = nil, skipDelayMs: Int? = nil,
-                   suggestions: String? = nil, environment: [String: String] = [:]) {
+                   suggestions: String? = nil, environment: [String: String] = [:],
+                   language: String = "fr", locale: String = "fr_FR", extraArguments: [String] = []) {
         app = XCUIApplication()
-        app.launchArguments += ["-UITestMode", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
+        app.launchArguments += ["-UITestMode", "-AppleLanguages", "(\(language))", "-AppleLocale", locale] + extraArguments
         app.launchEnvironment["UITEST_EVENTS"] = events.joined(separator: ",")
         if let days = lastConnectionDaysAgo { app.launchEnvironment["UITEST_LAST_CONNECTION_DAYS_AGO"] = String(days) }
         if let days = accountAgeDays { app.launchEnvironment["UITEST_ACCOUNT_AGE_DAYS"] = String(days) }

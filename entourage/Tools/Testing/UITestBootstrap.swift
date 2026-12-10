@@ -32,6 +32,17 @@ enum UITestBootstrap {
     static let eventRoleEnvKey = "UITEST_EVENT_ROLE"
     /// Le message de bienvenue d'après l'inscription échoue (`1`).
     static let eventChatFailsEnvKey = "UITEST_EVENT_CHAT_FAILS"
+    /// Variante de l'événement 701 : `no_author`, `past`, `full`, `load_fails` (voir `StubBackend.eventVariant`).
+    static let eventVariantEnvKey = "UITEST_EVENT_VARIANT"
+    static let eventJoinFailsEnvKey = "UITEST_EVENT_JOIN_FAILS"
+    static let conversationFailsEnvKey = "UITEST_CONVERSATION_FAILS"
+    /// Contact Entourage dans le résumé d'accueil (`1`) ; absent par défaut.
+    static let moderatorEnvKey = "UITEST_MODERATOR"
+    /// Prénom et genre (`female` / `male`) du faux utilisateur ; sans prénom, le gabarit « sans prénom » s'applique.
+    static let userFirstNameEnvKey = "UITEST_USER_FIRSTNAME"
+    static let userGenderEnvKey = "UITEST_USER_GENDER"
+    /// Lien universel ouvert une fois l'accueil affiché (couture de test des liens profonds).
+    static let openURLEnvKey = "UITEST_OPEN_URL"
     /// Démarre directement dans l'onboarding amélioré : `intro` (écran d'accueil) ou `end` (écran de fin).
     static let onboardingEnvKey = "UITEST_ONBOARDING"
     /// Profil de l'inscrit : `riverain` (défaut), `precaire` (`preference == "contribution"`), `isolated` (goal ask_for_help),
@@ -84,6 +95,12 @@ enum UITestBootstrap {
         StubBackend.shared.outingsScenario = OutingsScenario(rawValue: env[outingsEnvKey] ?? "") ?? .none
         StubBackend.shared.eventDetailRole = env[eventRoleEnvKey] ?? "visitor"
         StubBackend.shared.failsEventChatMessage = env[eventChatFailsEnvKey] == "1"
+        StubBackend.shared.eventVariant = env[eventVariantEnvKey] ?? ""
+        StubBackend.shared.failsEventJoin = env[eventJoinFailsEnvKey] == "1"
+        StubBackend.shared.failsConversationCreate = env[conversationFailsEnvKey] == "1"
+        StubBackend.shared.hasModerator = env[moderatorEnvKey] == "1"
+        // Les événements de suivi vont au journal des requêtes (`ANALYTICS <nom>`) au lieu de Firebase.
+        AnalyticsLoggerManager.eventSink = { name, _ in StubBackend.shared.recordAnalytics(name: name) }
         StubBackend.shared.listsScenario = ListsScenario(rawValue: env[listsEnvKey] ?? "") ?? .none
         NetworkManager.sharedInstance.setProtocolClasses([StubURLProtocol.self])
 
@@ -111,6 +128,8 @@ enum UITestBootstrap {
                 user = decoded
             }
         }
+        if let firstName = env[userFirstNameEnvKey] { user.firstname = firstName }
+        if let gender = env[userGenderEnvKey] { user.gender = gender }
         UserDefaults.currentUser = user
 
         if let daysAgo = Int(env[lastConnectionDaysAgoEnvKey] ?? "") {
@@ -126,6 +145,28 @@ enum UITestBootstrap {
         UserDefaults.standard.removeObject(forKey: "hasShownWelcomeNationalGroupSnackbar")
 
         if let profile = onboardingProfile { prepareOnboarding(profile: profile, env: env) }
+
+        if let link = env[openURLEnvKey], let components = URLComponents(string: link) {
+            openLinkOnceHomeIsShown(components, attemptsLeft: 120)
+        }
+    }
+
+    /// Ouvre un lien universel comme le ferait le système, mais seulement quand la barre d'onglets est affichée.
+    private static func openLinkOnceHomeIsShown(_ components: URLComponents, attemptsLeft: Int) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            let root = UIApplication.shared.windows.first(where: { $0.isKeyWindow })?.rootViewController
+            if containsTabBar(root) || attemptsLeft <= 0 {
+                UniversalLinkManager.handleUniversalLink(components: components)
+            } else {
+                openLinkOnceHomeIsShown(components, attemptsLeft: attemptsLeft - 1)
+            }
+        }
+    }
+
+    private static func containsTabBar(_ controller: UIViewController?) -> Bool {
+        guard let controller = controller else { return false }
+        if controller is UITabBarController { return true }
+        return controller.children.contains { containsTabBar($0) } || containsTabBar(controller.presentedViewController)
     }
 
     private static func prepareOnboarding(profile: String, env: [String: String]) {

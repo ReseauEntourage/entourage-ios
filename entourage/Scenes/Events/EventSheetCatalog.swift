@@ -36,9 +36,9 @@ enum EventSheetCatalog {
         EventSheet(id: "safe-space", titleKey: "event_sheet_safe_title", readMinutes: 2,
                    tileBackgroundHex: "#FDE7EF", tileForegroundHex: "#D0507E", symbolName: "shield"),
         EventSheet(id: "going-alone", titleKey: "event_sheet_alone_title", readMinutes: 2,
-                   tileBackgroundHex: "#FFF3D1", tileForegroundHex: "#C98A00", symbolName: "person.2")
-        // « Questions fréquentes » (identifiant `faq`, pastille `#ECE9FB` / `#6A5ACD`) : listée quand ses textes
-        // seront livrés (une seule réponse sur sept est écrite dans la maquette).
+                   tileBackgroundHex: "#FFF3D1", tileForegroundHex: "#C98A00", symbolName: "person.2"),
+        EventSheet(id: "faq", titleKey: "event_sheet_faq_title", readMinutes: 3,
+                   tileBackgroundHex: "#ECE9FB", tileForegroundHex: "#6A5ACD", symbolName: "questionmark.circle")
     ]
 
     static func sheet(withId id: String) -> EventSheet? {

@@ -240,6 +240,8 @@ private struct HeightReader: View {
 /// Ajoute un `UIRefreshControl` au `UIScrollView` qui contient cette vue (le `refreshable` de SwiftUI est iOS 15).
 struct EventPullToRefresh: UIViewRepresentable {
     let onRefresh: () -> Void
+    /// Appelé avec le décalage de défilement par rapport à la position d'ouverture (0 en haut de page).
+    var onScroll: (CGFloat) -> Void = { _ in }
 
     func makeCoordinator() -> Coordinator { Coordinator(onRefresh: onRefresh) }
 
@@ -251,8 +253,11 @@ struct EventPullToRefresh: UIViewRepresentable {
 
     func updateUIView(_ uiView: UIView, context: Context) {
         context.coordinator.onRefresh = onRefresh
+        context.coordinator.onScroll = onScroll
         DispatchQueue.main.async {
-            guard let scrollView = Self.enclosingScrollView(of: uiView), scrollView.refreshControl == nil else { return }
+            guard let scrollView = Self.enclosingScrollView(of: uiView) else { return }
+            context.coordinator.observe(scrollView)
+            guard scrollView.refreshControl == nil else { return }
             let control = UIRefreshControl()
             control.tintColor = .appOrange
             control.addTarget(context.coordinator, action: #selector(Coordinator.refresh(_:)), for: .valueChanged)
@@ -271,7 +276,24 @@ struct EventPullToRefresh: UIViewRepresentable {
 
     final class Coordinator: NSObject {
         var onRefresh: () -> Void
+        var onScroll: (CGFloat) -> Void = { _ in }
+        private var observation: NSKeyValueObservation?
+        private weak var observedScrollView: UIScrollView?
+        private var baseline: CGFloat?
+
         init(onRefresh: @escaping () -> Void) { self.onRefresh = onRefresh }
+
+        func observe(_ scrollView: UIScrollView) {
+            guard observedScrollView !== scrollView else { return }
+            observedScrollView = scrollView
+            baseline = scrollView.contentOffset.y
+            observation = scrollView.observe(\.contentOffset, options: [.new]) { [weak self] view, _ in
+                guard let self = self else { return }
+                // Le premier décalage mesuré (page ouverte, en haut) sert de référence.
+                if self.baseline == nil { self.baseline = view.contentOffset.y }
+                self.onScroll(view.contentOffset.y - (self.baseline ?? 0))
+            }
+        }
 
         @objc func refresh(_ sender: UIRefreshControl) {
             onRefresh()
