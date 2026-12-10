@@ -119,7 +119,9 @@ final class EN9903JoinConfirmationUITests: EventJourneyUITestCase {
         XCTAssertEqual(chat?["content"] as? String, welcomeMessage, "Corps publié")
         Thread.sleep(forTimeInterval: 2)
         XCTAssertFalse(element("event_joined_title").exists, "L'écran de confirmation se ferme après l'envoi")
+        XCTAssertNotNil(waitForRequest("GET conversations/uitest-outing-701"), "La conversation de l'événement est demandée après l'envoi")
         screenshot("Conversation de l'événement", settle: 1.5)
+        XCTAssertTrue(app.staticTexts["Discussion"].waitForExistence(timeout: 8), "L'écran « Discussion » de l'événement est affiché")
     }
 
     func testEN9903_N3a_titleAgreesWithAFemaleProfile() {

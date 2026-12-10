@@ -359,7 +359,8 @@ final class StubBackend {
         case ("GET", "conversations"):
             return (200, Self.json(["conversations": [conversationJSON()]]))
 
-        case ("GET", "conversations/\(Self.conversationId)"):
+        case ("GET", "conversations/\(Self.conversationId)"), ("GET", "conversations/uitest-outing-701"):
+            // La seconde route sert « showDiscussion » de la page d'un événement (uuid_v2 de l'événement 701).
             return (200, Self.json(["conversation": conversationJSON()]))
 
         case ("GET", "conversations/\(Self.conversationId)/chat_messages"):
