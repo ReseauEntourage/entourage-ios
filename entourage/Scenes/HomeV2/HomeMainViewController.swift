@@ -62,15 +62,11 @@ class HomeMainViewController: UIViewController, UIPopoverPresentationControllerD
     var allDemands = [Action]()
     var allPedagos = [PedagogicResource]()
     var initialPedagos = [PedagogicResource]()
-    /// Retenu jusqu'à ce que le résumé de la home dise si le parcours de bienvenue est affiché (`configureDTO`) :
-    /// le moteur n'est pas appelé dès `viewWillAppear`, comme sur Android.
-    let suggestionCoordinator = SuggestionCoordinator(startsSuppressed: true)
+    let suggestionCoordinator = SuggestionCoordinator()
     var suggestionInsertIndex: Int?
     /// Événements à venir auxquels le membre est inscrit (bloc « Mes événements », EN-9899). `nil` tant que le chargement
     /// n'a pas abouti : le bloc, titre compris, n'est alors pas affiché.
     var myEvents: [Event]?
-    /// Le parcours de bienvenue et les suggestions ne s'affichent jamais ensemble.
-    var isWelcomeJourneyDisplayed = false
     
     var currentFilter = EventActionLocationFilters()
     var currentLocationFilter = EventActionLocationFilters()
@@ -520,11 +516,9 @@ class HomeMainViewController: UIViewController, UIPopoverPresentationControllerD
         let hasShownCelebration = UserDefaults.standard.bool(forKey: "hasShownWelcomeCelebration")
         let isUserProOrTeam = (UserDefaults.currentUser?.partner != nil)
 
-        isWelcomeJourneyDisplayed = false
         let isHiddenByUser = isWelcomeJourneyHiddenOptimistically || WelcomeJourneyHiddenFlag.isHidden(userId: UserDefaults.currentUser?.uuid)
         if !welcomeJourneyVM.hideEntirely && !isUserProOrTeam && !isHiddenByUser {
             tableDTO.append(.cellWelcomeJourney(viewModel: welcomeJourneyVM))
-            isWelcomeJourneyDisplayed = true
 
             if welcomeJourneyVM.isFullyCompleted && !hasShownCelebration {
                 UserDefaults.standard.set(true, forKey: "hasShownWelcomeCelebration")
@@ -546,8 +540,8 @@ class HomeMainViewController: UIViewController, UIPopoverPresentationControllerD
         tableDTO.append(contentsOf: suggestionRows())
         tableDTO.append(contentsOf: myEventsRows())
 
-        // Comme Android : la home ne garde que le parcours de bienvenue OU les suggestions, puis la partie basse
-        // (outils, contenus) : plus de sections entraides ni événements, même quand le moteur ne propose rien.
+        // Le parcours de bienvenue (carrousel) ne remplace plus la suggestion : elle est juste en dessous (EN-9938),
+        // puis la partie basse (outils, contenus).
         tableDTO.append(.cellSolidarityTools)
         tableDTO.append(.cellDonation)
 
@@ -559,9 +553,6 @@ class HomeMainViewController: UIViewController, UIPopoverPresentationControllerD
         }
         
         self.ui_table_view.reloadData()
-        // Comme Android : le moteur n'est pas appelé tant que le parcours de bienvenue masque la card, et il
-        // l'est dès que le parcours se termine ou se masque.
-        suggestionCoordinator.setSuppressed(isWelcomeJourneyDisplayed)
         self.handleEnhancedOnboardingReturn()
         SVProgressHUD.dismiss()
     }
@@ -570,7 +561,6 @@ class HomeMainViewController: UIViewController, UIPopoverPresentationControllerD
 
     /// Lignes de suggestion selon l'état : squelette pendant le chargement, rien si vide ou en erreur.
     func suggestionRows() -> [HomeV2DTO] {
-        guard !isWelcomeJourneyDisplayed else { return [] }
         var rows = [HomeV2DTO]()
         switch suggestionCoordinator.state {
         case .loading:

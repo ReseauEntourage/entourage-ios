@@ -39,7 +39,7 @@ final class WelcomeJourneyUITests: UITestCase {
             XCTAssertEqual(journey.state(of: step), .todo, "\(step) doit être à faire")
             journey.scrollTo(journey.ctaButton(step))
             XCTAssertTrue(journey.ctaButton(step).isHittable, "\(step) : bouton principal inaccessible (étape verrouillée ?)")
-            XCTAssertTrue(journey.skipButton(step).exists, "\(step) : « Passer cette étape » manquant")
+            XCTAssertTrue(journey.skipButton(step).exists, "\(step) : « Passer » manquant")
         }
         screenshot("Dernière étape accessible sans avoir fait les précédentes")
     }
@@ -61,7 +61,7 @@ final class WelcomeJourneyUITests: UITestCase {
         screenshot("Une étape faite, une passée")
     }
 
-    // MARK: - « Passer cette étape » : une étape = un scénario
+    // MARK: - « Passer » : une étape = un scénario
 
     func testSkipVideoStep() { assertSkipping(.video) }
     func testSkipNationalGroupsStep() { assertSkipping(.national) }
@@ -73,7 +73,7 @@ final class WelcomeJourneyUITests: UITestCase {
         XCTAssertTrue(journey.waitUntilVisible(), file: file, line: line)
         screenshot("Avant de passer \(step.rawValue)")
 
-        self.step("Tap sur Passer cette étape (\(step.rawValue))") {
+        self.step("Tap sur Passer (\(step.rawValue))") {
             journey.skip(step)
             XCTAssertTrue(journey.waitForState(.skipped, of: step), "\(step) doit passer en « Passée »", file: file, line: line)
         }

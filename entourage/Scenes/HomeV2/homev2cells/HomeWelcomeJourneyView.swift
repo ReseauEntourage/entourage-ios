@@ -200,9 +200,51 @@ class WelcomeJourneyViewModel: ObservableObject {
     }
 }
 
+/// Hauteur naturelle (la plus grande) des cartes du carrousel : toutes les cartes prennent la même hauteur.
+private struct WelcomeCardHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
+/// Polices du parcours : les polices maison, qui grandissent avec la taille de texte du système.
+private enum WelcomeFont {
+    static func quicksand(_ size: CGFloat, _ style: UIFont.TextStyle = .body) -> Font {
+        Font(UIFontMetrics(forTextStyle: style).scaledFont(for: UIFont(name: "Quicksand-Bold", size: size) ?? .boldSystemFont(ofSize: size)))
+    }
+    static func nunito(_ size: CGFloat, bold: Bool = false, _ style: UIFont.TextStyle = .body) -> Font {
+        let name = bold ? "NunitoSans-Bold" : "NunitoSans-Regular"
+        return Font(UIFontMetrics(forTextStyle: style).scaledFont(for: UIFont(name: name, size: size) ?? .systemFont(ofSize: size)))
+    }
+}
+
+/// Défilement horizontal qui s'accroche à une carte (iOS 17+) ; avant, simple défilement libre.
+private struct WelcomeCarouselScroll<Content: View>: View {
+    let content: Content
+    init(@ViewBuilder content: () -> Content) { self.content = content() }
+
+    var body: some View {
+        if #available(iOS 17.0, *) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                content.scrollTargetLayout()
+            }
+            .contentMargins(.horizontal, 16, for: .scrollContent)
+            .scrollTargetBehavior(.viewAligned)
+        } else {
+            ScrollView(.horizontal, showsIndicators: false) {
+                content.padding(.horizontal, 16)
+            }
+        }
+    }
+}
+
 struct HomeWelcomeJourneyView: View {
     @ObservedObject var viewModel: WelcomeJourneyViewModel
     @State private var showHideConfirmation = false
+    @State private var cardHeight: CGFloat = 0
+    @Environment(\.sizeCategory) private var sizeCategory
+
+    /// Largeur d'une carte du carrousel (maquette EN-9938).
+    static let cardWidth: CGFloat = 300
 
     var body: some View {
         if viewModel.hideEntirely {
@@ -213,7 +255,7 @@ struct HomeWelcomeJourneyView: View {
                 // Header
                 HStack(alignment: .center) {
                     Text("home_v2_welcome_title".localized)
-                        .font(.custom("Quicksand-Bold", size: 18))
+                        .font(WelcomeFont.quicksand(18, .title3))
                         .accessibilityAddTraits(.isHeader)
                         .foregroundColor(.black)
                     Spacer()
@@ -251,7 +293,7 @@ struct HomeWelcomeJourneyView: View {
                     // Success Layout
                     VStack(spacing: 0) {
                         Text("home_v2_welcome_microcopy_4".localized)
-                            .font(.custom("Quicksand-Bold", size: 15))
+                            .font(WelcomeFont.quicksand(15, .subheadline))
                             .foregroundColor(Color("green_middle"))
                             .multilineTextAlignment(.center)
                     }
@@ -269,24 +311,31 @@ struct HomeWelcomeJourneyView: View {
                 } else {
                     // Microcopy
                     Text(viewModel.microcopy)
-                        .font(.custom("NunitoSans-Regular", size: 13))
+                        .font(WelcomeFont.nunito(13, .footnote))
                         .foregroundColor(Color.gray)
                         .padding(.horizontal, 16)
 
-                    // Steps List : toutes les étapes sont accessibles, dans l'ordre souhaité
-                    VStack(spacing: 10) {
-                        ForEach(viewModel.steps.indices, id: \.self) { index in
-                            let step = viewModel.steps[index]
-                            WelcomeJourneyStepView(
-                                step: step,
-                                isNextStep: step.type == viewModel.nextStepType,
-                                onTap: { viewModel.onStepTapped?(step.type) },
-                                onSkip: { viewModel.onSkipTapped?(step.type) }
-                            )
+                    // Carrousel : une carte par étape, toutes accessibles dans l'ordre souhaité. Les cartes ont la
+                    // hauteur de la plus haute (leur contenu, pas une hauteur fixe : elles grandissent avec la police).
+                    WelcomeCarouselScroll {
+                        HStack(alignment: .top, spacing: 12) {
+                            ForEach(viewModel.steps.indices, id: \.self) { index in
+                                let step = viewModel.steps[index]
+                                WelcomeJourneyStepView(
+                                    step: step,
+                                    isNextStep: step.type == viewModel.nextStepType,
+                                    height: cardHeight,
+                                    onTap: { viewModel.onStepTapped?(step.type) },
+                                    onSkip: { viewModel.onSkipTapped?(step.type) }
+                                )
+                                .frame(width: Self.cardWidth)
+                            }
                         }
+                        .padding(.vertical, 2)
                     }
-                    .padding(.horizontal, 16)
+                    .onPreferenceChange(WelcomeCardHeightKey.self) { cardHeight = $0 }
                     .padding(.bottom, 16)
+                    .accessibilityIdentifier("welcome_journey_carousel")
                 }
             }
             .padding(.top, 32)
@@ -305,97 +354,140 @@ struct HomeWelcomeJourneyView: View {
     }
 }
 
+/// Carte d'une étape du carrousel : icône, titre, état, sous-titre (2 lignes), puis le bouton d'action et « Passer » sur
+/// une même ligne. Une étape terminée n'a aucun bouton ; une étape passée a seulement « Découvrir cette étape ».
 struct WelcomeJourneyStepView: View {
     let step: WelcomeJourneyStep
     /// Seule la prochaine étape à faire a le bouton plein ; les autres ont un bouton en contour.
     var isNextStep: Bool = true
+    /// Hauteur commune des cartes du carrousel (la plus haute) ; 0 tant qu'elle n'est pas mesurée.
+    var height: CGFloat = 0
     let onTap: () -> Void
     let onSkip: () -> Void
 
+    @Environment(\.sizeCategory) private var sizeCategory
+
     private var id: String { "welcome_step_\(step.type.identifier)" }
     private var isSkipped: Bool { step.state == .skipped }
+    /// Police du système très agrandie (tailles d'accessibilité) : l'état passe sous le titre et rien n'est coupé.
+    private var isLargeText: Bool { sizeCategory.isAccessibilityCategory }
+
+    private var icon: some View {
+        ZStack {
+            Circle()
+                .fill(iconBackground)
+                .frame(width: 32, height: 32)
+
+            Image(systemName: step.state == .completed ? "checkmark" : step.iconName)
+                .font(.system(size: 13, weight: .medium))
+                .foregroundColor(iconForeground)
+                .accessibilityHidden(true)
+        }
+    }
+
+    private var titleText: some View {
+        Text(step.title)
+            .font(WelcomeFont.quicksand(14, .subheadline))
+            .foregroundColor(titleColor)
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.top, 6)
+    }
+
+    /// Icône, titre et état : l'état à droite du titre, ou dessous quand la police du système est très agrandie.
+    @ViewBuilder
+    private var header: some View {
+        if isLargeText {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .top, spacing: 10) {
+                    icon
+                    titleText
+                }
+                chip
+            }
+        } else {
+            HStack(alignment: .top, spacing: 10) {
+                icon
+                titleText
+                Spacer(minLength: 4)
+                chip
+            }
+        }
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .top, spacing: 12) {
-                // Icon
-                ZStack {
-                    Circle()
-                        .fill(iconBackground)
-                        .frame(width: 36, height: 36)
+        VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 6) {
+                header
 
-                    Image(systemName: step.state == .completed ? "checkmark" : step.iconName)
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundColor(iconForeground)
-                        .accessibilityHidden(true)
-                }
-
-                // Texts
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(alignment: .top) {
-                        Text(step.title)
-                            .font(.custom("Quicksand-Bold", size: 14))
-                            .foregroundColor(titleColor)
-                            .multilineTextAlignment(.leading)
-                        Spacer(minLength: 8)
-                        chip
-                    }
-
-                    Text(step.subtitle)
-                        .font(.custom("NunitoSans-Regular", size: 13))
-                        .foregroundColor(step.state == .completed ? Color("green_middle") : Color.gray)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 2)
-
-                    if isSkipped {
-                        Button(action: onTap) {
-                            Text("home_v2_welcome_redo".localized)
-                                .font(.custom("Quicksand-Bold", size: 13))
-                                .foregroundColor(Color("orange_app"))
-                                .underline()
-                                .frame(minHeight: 40, alignment: .leading)
-                        }
-                        .buttonStyle(PlainButtonStyle())
-                        .accessibilityIdentifier("\(id)_redo")
-                    }
-                }
+                Text(step.subtitle)
+                    .font(WelcomeFont.nunito(12.5, .footnote))
+                    .foregroundColor(step.state == .completed ? Color("green_middle") : Color.gray)
+                    .multilineTextAlignment(.leading)
+                    // 2 lignes au plus ; avec une police agrandie la carte grandit plutôt que de couper le texte.
+                    .lineLimit(isLargeText ? nil : 2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .contentShape(Rectangle())
             .onTapGesture {
                 if step.state != .completed { onTap() }
             }
 
-            // CTA + "Passer" (uniquement si l'étape est à faire)
-            if step.state == .active {
+            if isSkipped {
                 Button(action: onTap) {
-                    Text(step.buttonTitle)
-                        .font(.custom("Quicksand-Bold", size: 14))
-                        .foregroundColor(isNextStep ? .white : Color("orange_app"))
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(isNextStep ? Color("orange_app") : Color.white)
-                        .cornerRadius(32)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 32)
-                                .stroke(Color("orange_app"), lineWidth: isNextStep ? 0 : 2)
-                        )
-                }
-                .buttonStyle(PlainButtonStyle())
-                .padding(.top, 8)
-                .accessibilityIdentifier("\(id)_cta")
-
-                Button(action: onSkip) {
-                    Text("home_v2_welcome_skip".localized)
-                        .font(.custom("Quicksand-Bold", size: 13))
-                        .foregroundColor(Color.gray)
+                    Text("home_v2_welcome_redo".localized)
+                        .font(WelcomeFont.quicksand(13, .footnote))
+                        .foregroundColor(Color("orange_app"))
                         .underline()
-                        .frame(maxWidth: .infinity, minHeight: 40)
+                        .frame(minHeight: 40, alignment: .leading)
                 }
                 .buttonStyle(PlainButtonStyle())
-                .accessibilityIdentifier("\(id)_skip")
+                .accessibilityIdentifier("\(id)_redo")
+            }
+
+            // Bouton d'action + « Passer » sur la même ligne (uniquement si l'étape est à faire)
+            if step.state == .active {
+                HStack(spacing: 8) {
+                    Button(action: onTap) {
+                        Text(step.buttonTitle)
+                            .font(WelcomeFont.quicksand(13, .subheadline))
+                            .foregroundColor(isNextStep ? .white : Color("orange_app"))
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.vertical, 10)
+                            .padding(.horizontal, 8)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .background(isNextStep ? Color("orange_app") : Color.white)
+                            .cornerRadius(32)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 32)
+                                    .stroke(Color("orange_app"), lineWidth: isNextStep ? 0 : 2)
+                            )
+                    }
+                    .buttonStyle(PlainButtonStyle())
+                    .accessibilityIdentifier("\(id)_cta")
+
+                    Button(action: onSkip) {
+                        Text("home_v2_welcome_skip".localized)
+                            .font(WelcomeFont.quicksand(13, .footnote))
+                            .foregroundColor(Color.gray)
+                            .underline()
+                            .padding(.horizontal, 6)
+                            .frame(minWidth: 44, minHeight: 44)
+                    }
+                    .buttonStyle(PlainButtonStyle())
+                    .accessibilityIdentifier("\(id)_skip")
+                }
             }
         }
-        .padding(14)
+        .padding(12)
+        .background(
+            GeometryReader { proxy in
+                Color.clear.preference(key: WelcomeCardHeightKey.self, value: proxy.size.height)
+            }
+        )
+        // Hauteur commune : la carte garde son contenu en haut, le fond et le cadre l'entourent en entier.
+        .frame(minHeight: height, alignment: .top)
         .background(cardBackground)
         .cornerRadius(14)
         .overlay(
@@ -442,8 +534,13 @@ struct WelcomeJourneyStepView: View {
         }
     }
 
+    /// Terminée : fond vert clair (#DEF1E8) ; passée : gris clair ; à faire : blanc.
     private var cardBackground: Color {
-        isSkipped ? Color(red: 0.969, green: 0.957, blue: 0.949) : Color.white
+        switch step.state {
+        case .completed: return Color("green_light")
+        case .skipped: return Color(red: 0.969, green: 0.957, blue: 0.949)
+        case .active: return Color.white
+        }
     }
 
     private var borderColor: Color {
@@ -459,11 +556,13 @@ struct WelcomeJourneyStepView: View {
         switch step.state {
         case .completed:
             Text("home_v2_welcome_done".localized)
-                .font(.custom("NunitoSans-Bold", size: 12))
+                .font(WelcomeFont.nunito(12, bold: true, .caption1))
                 .foregroundColor(Color("green_middle"))
+                .lineLimit(1)
+                .fixedSize()
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
-                .background(Color("green_light").opacity(0.15))
+                .background(Color.white.opacity(0.6))
                 .cornerRadius(12)
                 .overlay(
                     RoundedRectangle(cornerRadius: 12)
@@ -471,16 +570,20 @@ struct WelcomeJourneyStepView: View {
                 )
         case .skipped:
             Text("home_v2_welcome_skipped".localized)
-                .font(.custom("NunitoSans-Bold", size: 12))
+                .font(WelcomeFont.nunito(12, bold: true, .caption1))
                 .foregroundColor(Color(red: 0.373, green: 0.353, blue: 0.341))
+                .lineLimit(1)
+                .fixedSize()
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
                 .background(Color(red: 0.925, green: 0.906, blue: 0.894))
                 .cornerRadius(12)
         case .active:
             Text("home_v2_welcome_todo".localized)
-                .font(.custom("NunitoSans-Bold", size: 12))
+                .font(WelcomeFont.nunito(12, bold: true, .caption1))
                 .foregroundColor(Color("orange_app"))
+                .lineLimit(1)
+                .fixedSize()
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
                 .background(Color("orange_light_a50").opacity(0.3))

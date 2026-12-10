@@ -24,10 +24,6 @@ final class SuggestionCoordinator {
     /// pas à chaque retour sur la home.
     private var started = false
     private var needsRefresh = false
-    /// Le parcours de bienvenue est affiché : la card ne l'est pas, le moteur n'est donc pas appelé.
-    /// La home démarre retenue (`startsSuppressed`) : tant que son résumé n'a pas dit si le parcours est
-    /// affiché, le moteur n'est pas appelé, comme sur Android.
-    private var isSuppressed: Bool
     /// Appelé quand l'état change : la home reconstruit ses lignes.
     var onStateChanged: (() -> Void)?
 
@@ -42,12 +38,10 @@ final class SuggestionCoordinator {
 
     init(provider: SuggestionProviding = SuggestionProviderFactory.make(),
          presentSnackbar: @escaping SnackbarPresenter = SuggestionCoordinator.defaultSnackbar,
-         navigator: @escaping (SuggestionDestination) -> Void = SuggestionCoordinator.open,
-         startsSuppressed: Bool = false) {
+         navigator: @escaping (SuggestionDestination) -> Void = SuggestionCoordinator.open) {
         self.provider = provider
         self.presentSnackbar = presentSnackbar
         self.navigator = navigator
-        self.isSuppressed = startsSuppressed
     }
 
     var payload: SuggestionPayload? {
@@ -56,32 +50,19 @@ final class SuggestionCoordinator {
     }
 
     /// Retour sur la home, comme Android : appel au premier affichage et après un geste sur une suggestion
-    /// (une suggestion réalisée est alors remplacée par le moteur, sans que l'app le signale). Aucun appel
-    /// tant que le parcours de bienvenue masque la card.
+    /// (une suggestion réalisée est alors remplacée par le moteur, sans que l'app le signale). Le parcours de
+    /// bienvenue ne retient plus le moteur : la suggestion s'affiche sous le carrousel.
     func refreshIfNeeded() {
-        guard !isSuppressed, !started || needsRefresh else { return }
+        guard !started || needsRefresh else { return }
         started = true
         needsRefresh = false
         refresh()
     }
 
-    /// Le parcours de bienvenue est affiché ou non. Quand il se termine ou se masque, la card devient
-    /// visible : le moteur est appelé à ce moment.
-    func setSuppressed(_ value: Bool) {
-        let wasSuppressed = isSuppressed
-        isSuppressed = value
-        if wasSuppressed && !value {
-            started = true
-            needsRefresh = false
-            refresh()
-        }
-    }
-
-    /// Le backend a acté le masquage du parcours de bienvenue. Le moteur ne sert pas de card tant que le parcours
-    /// n'est pas retiré côté backend : l'appel lancé au masquage (avant sa réponse) n'a renvoyé que l'Explorer.
-    /// On rappelle, après l'appel en cours s'il y en a un, comme Android.
+    /// Le backend a acté le masquage du parcours de bienvenue. Tant que la garde serveur « pas de prochain pas pendant
+    /// le parcours » existe, l'appel déjà parti n'a renvoyé que l'Explorer : on rappelle, après l'appel en cours
+    /// s'il y en a un, comme Android.
     func journeyRemovedOnServer() {
-        guard !isSuppressed else { return }
         started = true
         needsRefresh = false
         if isFetching {
