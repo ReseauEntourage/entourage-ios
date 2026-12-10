@@ -3,7 +3,7 @@
 //  entourage
 //
 //  Page d'une fiche « Bon à savoir » (change improve-event-journey, écrans `V2-Fiche-*` de la maquette) :
-//  barre avec retour rond et titre, bandeau d'illustration, kicker, titre, blocs de contenu et bouton
+//  barre avec retour rond et titre, photo de tête, kicker, titre, blocs de contenu et bouton
 //  « Retour à l'événement ». Le contenu vient de EventSheetContentCatalog.
 //
 
@@ -47,7 +47,7 @@ struct EventSheetView: View {
             navigationBar
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    if content.heroSymbols.count >= 3 { hero }
+                    if let image = content.heroImage { hero(image) }
                     header
                     ForEach(Array(content.blocks.enumerated()), id: \.offset) { _, block in
                         blockView(block)
@@ -90,37 +90,26 @@ struct EventSheetView: View {
         .overlay(Rectangle().fill(lineColor).frame(height: 1), alignment: .bottom)
     }
 
-    // MARK: Illustration
+    // MARK: Photo de tête
 
-    private var hero: some View {
-        let symbols = content.heroSymbols
-        return ZStack(alignment: .topLeading) {
-            Color(eventHex: "#FFEADC")
-            disc(symbols[0], size: 56, background: "#FF9739", foreground: "#FFFFFF", angle: -8)
-                .offset(x: 34, y: 26)
-            disc(symbols[1], size: 64, background: "#FFC849", foreground: "#5C4632", angle: 0)
-                .offset(x: 150, y: 54)
-            disc(symbols[2], size: 52, background: "#C0E9EA", foreground: "#0F355B", angle: 10)
-                .offset(x: 252, y: 18)
-            Circle().fill(EventDetailStyle.orangeDark).frame(width: 10, height: 10)
-                .offset(x: 290, y: 100)
-            RoundedRectangle(cornerRadius: 4).fill(EventDetailStyle.orange).frame(width: 7, height: 16)
-                .rotationEffect(.degrees(30))
-                .offset(x: 118, y: 22)
+    /// Photo de 180 pt, coins arrondis de 20, recadrée comme `object-fit: cover` dans la maquette.
+    private func hero(_ image: EventSheetHeroImage) -> some View {
+        GeometryReader { proxy in
+            Image(image.asset)
+                .resizable()
+                .scaledToFill()
+                .frame(width: proxy.size.width, height: 180)
+                .clipped()
+                .accessibility(hidden: true)
         }
-        .frame(maxWidth: .infinity, alignment: .topLeading)
-        .frame(height: 132)
+        .frame(maxWidth: .infinity)
+        .frame(height: 180)
         .clipShape(RoundedRectangle(cornerRadius: 20))
-        .accessibility(hidden: true)
-    }
-
-    private func disc(_ symbol: String, size: CGFloat, background: String, foreground: String, angle: Double) -> some View {
-        Image(systemName: symbol)
-            .font(.system(size: 20, weight: .semibold))
-            .foregroundColor(Color(eventHex: foreground))
-            .frame(width: size, height: size)
-            .background(Circle().fill(Color(eventHex: background)))
-            .rotationEffect(.degrees(angle))
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibility(label: Text(image.description))
+        .accessibility(addTraits: .isImage)
+        .accessibility(identifier: "event_sheet_hero")
     }
 
     // MARK: En-tête
