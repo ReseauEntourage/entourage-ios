@@ -296,7 +296,8 @@ struct EventDetailView: View {
             guaranteeRow(symbol: "bubble.left.and.bubble.right", boldKey: "event_detail_guarantee_friendly",
                          textKey: "event_detail_guarantee_friendly_desc")
 
-            if blocks.showsContactOrganizer {
+            // Sans organisateur identifié, il n'y a personne à contacter.
+            if blocks.showsContactOrganizer && model.hostName != nil {
                 HStack(spacing: 4) {
                     Text("event_detail_contact_prompt".localized)
                         .font(EventDetailStyle.nunito(13)).foregroundColor(EventDetailStyle.muted)
