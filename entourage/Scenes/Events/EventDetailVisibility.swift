@@ -32,7 +32,8 @@ enum EventViewerRole: Equatable {
 struct EventDetailBlocks: Equatable {
     /// Bandeau « Première fois ? » et bloc « La garantie conviviale ».
     var showsWelcomeGuarantee = false
-    /// Lien « Contacter l'organisateur » (dans « La garantie conviviale »).
+    /// Lien « Une question, un besoin ? Contacter l'organisateur » : dans « La garantie conviviale » (visiteur) et
+    /// dans « Avant l'événement » (inscrit).
     var showsContactOrganizer = false
     /// Pastille « Écrire » de la ligne « Organisé par ».
     var showsWriteToOrganizer = false
@@ -67,7 +68,7 @@ enum EventDetailVisibility {
                                      showsGoodToKnow: isBefore)
         case .participant:
             return EventDetailBlocks(showsWelcomeGuarantee: false,
-                                     showsContactOrganizer: false,
+                                     showsContactOrganizer: isBefore,
                                      showsWriteToOrganizer: true,
                                      showsBeforeTheEvent: isBefore,
                                      showsGoodToKnow: isBefore,

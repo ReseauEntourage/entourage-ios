@@ -26,15 +26,20 @@ struct EventDetailView: View {
                     VStack(spacing: 0) {
                         cover
                         if model.event != nil { content }
+                        // Le bouton du bas flotte sur la page, sans bandeau : de la place en fin de page pour que
+                        // le dernier bloc puisse défiler au-dessus de lui (retour d'Alex, 10 décembre).
+                        if model.event != nil && model.showsPrimaryButton {
+                            Color.clear.frame(height: Self.bottomButtonRoom)
+                        }
                     }
                     .background(EventPullToRefresh(onRefresh: model.actions.refresh, onScroll: { offset in
                         let scrolled = offset > 8
                         if scrolled != isScrolled { isScrolled = scrolled }
                     }))
                 }
-                bottomBar
             }
             .ignoresSafeArea(edges: .top)
+            .overlay(bottomBar, alignment: .bottom)
 
             if model.loadFailed { loadErrorView }
 
@@ -197,7 +202,7 @@ struct EventDetailView: View {
             }
 
             if blocks.showsWelcomeGuarantee { guaranteeBlock(blocks: blocks).padding(.top, 20) }
-            if blocks.showsBeforeTheEvent { beforeTheEventBlock.padding(.top, 20) }
+            if blocks.showsBeforeTheEvent { beforeTheEventBlock(blocks: blocks).padding(.top, 20) }
             if blocks.showsGoodToKnow {
                 goodToKnowBlock.padding(.top, (blocks.showsWelcomeGuarantee || blocks.showsBeforeTheEvent) ? 12 : 20)
             }
@@ -372,23 +377,27 @@ struct EventDetailView: View {
             firstTimeBanner
 
             // Sans organisateur identifié, il n'y a personne à contacter.
-            if blocks.showsContactOrganizer && model.hostName != nil {
-                HStack(spacing: 4) {
-                    Text("event_detail_contact_prompt".localized)
-                        .font(EventDetailStyle.nunito(13)).foregroundColor(EventDetailStyle.muted)
-                    Button(action: model.actions.writeToOrganizer) {
-                        Text("event_detail_contact_link".localized)
-                            .font(EventDetailStyle.nunitoBold(13)).foregroundColor(EventDetailStyle.orange)
-                    }
-                    .buttonStyle(PlainButtonStyle())
-                    .accessibilityIdentifier("event_detail_contact_organizer")
-                }
-                .padding(.top, 2)
-            }
+            if blocks.showsContactOrganizer && model.hostName != nil { contactOrganizerRow }
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 16).fill(EventDetailStyle.softBackground))
+    }
+
+    /// « Une question, un besoin ? Contacter l'organisateur » : dans « La garantie conviviale » (visiteur)
+    /// et dans « Avant l'événement » (inscrit).
+    private var contactOrganizerRow: some View {
+        HStack(spacing: 4) {
+            Text("event_detail_contact_prompt".localized)
+                .font(EventDetailStyle.nunito(13)).foregroundColor(EventDetailStyle.muted)
+            Button(action: model.actions.writeToOrganizer) {
+                Text("event_detail_contact_link".localized)
+                    .font(EventDetailStyle.nunitoBold(13)).foregroundColor(EventDetailStyle.orange)
+            }
+            .buttonStyle(PlainButtonStyle())
+            .accessibilityIdentifier("event_detail_contact_organizer")
+        }
+        .padding(.top, 2)
     }
 
     /// Bandeau « Première fois ? » (commentaire Jira EN-9906) : absent du markup de la maquette,
@@ -430,7 +439,7 @@ struct EventDetailView: View {
     // MARK: Avant l'événement (inscrit)
 
     /// Encart « Avant l'événement » d'après `V2-S01b-Inscrit` : trois conseils, le premier ouvre la discussion.
-    private var beforeTheEventBlock: some View {
+    private func beforeTheEventBlock(blocks: EventDetailBlocks) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("event_before_title".localized)
                 .font(EventDetailStyle.quicksandBold(15))
@@ -470,6 +479,8 @@ struct EventDetailView: View {
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("event_detail_before_asis")
+
+            if blocks.showsContactOrganizer && model.hostName != nil { contactOrganizerRow }
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -570,12 +581,16 @@ struct EventDetailView: View {
                 .buttonStyle(PlainButtonStyle())
                 .disabled(!button.isEnabled)
                 .accessibilityIdentifier("event_detail_primary_button")
+                .shadow(color: Color.black.opacity(0.18), radius: 8, x: 0, y: 3)
                 .padding(.horizontal, 20)
-                .padding(.top, 12)
-                .padding(.bottom, 12)
+                .padding(.bottom, Self.bottomButtonMargin)
             }
         }
         .frame(maxWidth: .infinity)
-        .background(Color.white.ignoresSafeArea(edges: .bottom))
     }
+
+    /// Distance entre le bouton du bas et le bas de l'écran (la zone sûre s'y ajoute).
+    private static let bottomButtonMargin: CGFloat = 8
+    /// Espace laissé en fin de page : bouton (48) + marge (8) + un peu d'air.
+    private static let bottomButtonRoom: CGFloat = 88
 }

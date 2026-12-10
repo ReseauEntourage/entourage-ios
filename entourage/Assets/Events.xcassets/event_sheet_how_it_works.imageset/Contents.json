@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "event_sheet_how_it_works.jpg",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

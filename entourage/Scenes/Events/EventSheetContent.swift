@@ -49,13 +49,18 @@ struct EventSheetTip: Equatable {
     let text: String
 }
 
-/// Contenu complet d'une fiche : en-tête, illustration (trois icônes) et blocs.
+/// Photo de tête d'une fiche : le nom de l'image dans `Events.xcassets` et sa description pour VoiceOver.
+struct EventSheetHeroImage: Equatable {
+    let asset: String
+    let description: String
+}
+
+/// Contenu complet d'une fiche : en-tête, photo de tête et blocs.
 struct EventSheetContent: Equatable {
     let title: String
     let subtitle: String?
-    /// Trois symboles SF Symbols des disques de l'illustration (orange, jaune, bleu) ; vide : pas d'illustration
-    /// (la fiche « Questions fréquentes » de la maquette n'en a pas).
-    let heroSymbols: [String]
+    /// Photo de tête (180 pt, coins arrondis) ; nil : pas de photo (la fiche « Questions fréquentes » de la maquette n'en a pas).
+    let heroImage: EventSheetHeroImage?
     let blocks: [EventSheetBlock]
     var footerAction: EventSheetFooterAction = .none
 }
@@ -76,7 +81,8 @@ enum EventSheetContentCatalog {
     private static let welcome = EventSheetContent(
         title: "Vous êtes bienvenu·e",
         subtitle: "Peut-être que vous vous posez des questions.",
-        heroSymbols: ["heart", "face.smiling", "star"],
+        heroImage: EventSheetHeroImage(asset: "event_sheet_welcome",
+                                       description: "Un groupe joue au basket et rit, les bras levés"),
         blocks: [
             .questions([
                 "Est-ce que je vais avoir des choses à dire ?",
@@ -96,7 +102,8 @@ enum EventSheetContentCatalog {
     private static let howItWorks = EventSheetContent(
         title: "Comment ça se passe, un événement Entourage ?",
         subtitle: nil,
-        heroSymbols: ["cup.and.saucer", "person.2", "heart"],
+        heroImage: EventSheetHeroImage(asset: "event_sheet_how_it_works",
+                                       description: "Des participants partagent un petit-déjeuner autour d'une table"),
         blocks: [
             .banner(bold: "Tout le monde est le bienvenu.",
                     text: " C'est un temps convivial de rencontre : il n'y a pas de pression, chacun participe comme il le sent."),
@@ -116,7 +123,8 @@ enum EventSheetContentCatalog {
     private static let safeSpace = EventSheetContent(
         title: "Un espace bienveillant et sécurisé",
         subtitle: "Les événements Entourage sont des espaces de rencontre fondés sur le respect mutuel. Tout le monde y est accueilli avec bienveillance, quelle que soit sa situation, son origine, sa façon de parler ou de se présenter.",
-        heroSymbols: ["shield", "heart", "person.2"],
+        heroImage: EventSheetHeroImage(asset: "event_sheet_safe_space",
+                                       description: "Un groupe se fait un câlin collectif au bord d'un canal"),
         blocks: [
             .section(symbol: "face.smiling", title: "Un organisateur présent",
                      text: "L'organisateur ou l'organisatrice est là tout au long du moment. Si quelque chose vous met mal à l'aise, vous pouvez vous adresser à lui ou à elle directement et en toute confiance. Vous n'avez pas à gérer ça seul·e."),
@@ -131,7 +139,8 @@ enum EventSheetContentCatalog {
     private static let goingAlone = EventSheetContent(
         title: "Et si j'y vais seul·e ?",
         subtitle: "Vous n'avez pas forcément quelqu'un à emmener avec vous. C'est tout à fait normal, et c'est tout à fait bien.",
-        heroSymbols: ["person.2", "cup.and.saucer", "heart"],
+        heroImage: EventSheetHeroImage(asset: "event_sheet_going_alone",
+                                       description: "Des voisins discutent assis sur des bancs dans la rue"),
         blocks: [
             .paragraph("Un événement Entourage est justement fait pour ça : venir comme on est, et repartir avec un peu plus que ce qu'on avait en arrivant. Une conversation inattendue, un prénom qu'on n'oublie pas, une rencontre avec quelqu'un dont le parcours est très différent du sien."),
             .section(symbol: "face.smiling", title: "Si vous venez seul·e",
@@ -152,7 +161,7 @@ enum EventSheetContentCatalog {
     private static let faq = EventSheetContent(
         title: "Vos questions avant l'événement",
         subtitle: nil,
-        heroSymbols: [],
+        heroImage: nil,
         blocks: [
             .faq([
                 EventSheetFAQItem(question: "C'est gratuit ?",

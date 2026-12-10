@@ -76,8 +76,8 @@ final class EventDetailUITests: UITestCase {
     /// Inscription : modale des places limitées, puis écran de confirmation (S02-Inscription).
     private func joinAndWaitForConfirmation() {
         app.buttons["event_detail_primary_button"].tap()
-        // L'événement a des places limitées : la modale « Réservez votre place » passe d'abord (EN-9376).
-        let request = app.buttons["Demander ma place"].firstMatch
+        // L'événement a des places limitées : la modale « Places limitées » passe d'abord (EN-9376, décision du 10 décembre).
+        let request = app.buttons["Je m'inscris"].firstMatch
         XCTAssertTrue(request.waitForExistence(timeout: 10), "Modale des places limitées")
         screenshot("Modale des places limitées", settle: 0.5)
         request.tap()
@@ -151,7 +151,8 @@ final class EventDetailUITests: UITestCase {
         XCTAssertEqual(app.buttons["event_detail_primary_button"].label, "Quitter l'événement")
         XCTAssertTrue(element("event_detail_discussion").exists, "Carte « Discussion de groupe »")
         XCTAssertFalse(element("event_detail_first_time_link").exists, "Pas de garantie d'accueil pour un inscrit")
-        XCTAssertFalse(element("event_detail_contact_organizer").exists)
+        // Retour d'Alex (10 décembre) : « Contacter l'organisateur » est dans l'encart « Avant l'événement ».
+        XCTAssertTrue(element("event_detail_contact_organizer").exists, "« Contacter l'organisateur » dans « Avant l'événement »")
         screenshot("Page inscrit", settle: 1)
 
         // Encart « Avant l'événement » (add-participant-before-you-come) à la place de la garantie conviviale.
