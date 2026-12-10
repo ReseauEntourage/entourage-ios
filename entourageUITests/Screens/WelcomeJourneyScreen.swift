@@ -45,11 +45,30 @@ struct WelcomeJourneyScreen {
         card(.video).waitForExistence(timeout: timeout) || successBanner.waitForExistence(timeout: 1)
     }
 
-    /// Fait défiler l'accueil jusqu'à ce que l'élément soit touchable.
-    func scrollTo(_ target: XCUIElement, maxSwipes: Int = 8) {
+    /// Carrousel horizontal des cartes d'étape.
+    var carousel: XCUIElement { element("welcome_journey_carousel") }
+
+    /// Dans la fenêtre, de côté comme en hauteur (sans interroger `isHittable`, qui échoue hors écran).
+    private func isInsideWindow(_ element: XCUIElement) -> Bool {
+        guard element.exists else { return false }
+        let frame = element.frame
+        let window = app.windows.firstMatch.frame
+        return frame.minX >= 0 && frame.maxX <= window.width && frame.minY >= 0 && frame.maxY <= window.height
+    }
+
+    /// Fait défiler l'accueil (vers le haut) et le carrousel (de côté) jusqu'à ce que l'élément soit touchable.
+    func scrollTo(_ target: XCUIElement, maxSwipes: Int = 14) {
         var swipes = 0
-        while !(target.exists && target.isHittable) && swipes < maxSwipes {
-            app.swipeUp()
+        let windowWidth = app.windows.firstMatch.frame.width
+        while !(isInsideWindow(target) && target.isHittable) && swipes < maxSwipes {
+            let carouselVisible = carousel.exists && carousel.frame.minY >= 0 && carousel.frame.maxY <= app.windows.firstMatch.frame.height
+            if target.exists, carouselVisible, target.frame.maxX > windowWidth {
+                carousel.swipeLeft()
+            } else if target.exists, carouselVisible, target.frame.minX < 0 {
+                carousel.swipeRight()
+            } else {
+                app.swipeUp()
+            }
             swipes += 1
         }
     }

@@ -2114,7 +2114,7 @@ Choisissez un sujet pour démarrer.";
 "home_v2_welcome_celebration_desc" = "Votre parcours d'intégration est terminé. Vous avez désormais toutes les clés pour agir et créer du lien autour de vous.";
 "home_v2_welcome_celebration_btn" = "C'est parti !";
 "home_v2_welcome_todo" = "À faire";
-"home_v2_welcome_skip" = "Passer cette étape";
+"home_v2_welcome_skip" = "Passer";
 "home_v2_welcome_skipped" = "Passée";
 "home_v2_welcome_redo" = "Découvrir cette étape";
 "home_v2_welcome_done" = "Terminé";
