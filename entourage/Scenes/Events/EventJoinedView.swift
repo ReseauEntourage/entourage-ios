@@ -133,11 +133,11 @@ struct EventJoinedView: View {
                     .foregroundColor(.white)
             }
             .frame(width: 64, height: 64)
-            .offset(y: 32),
+            .offset(y: 32)
+            .accessibility(identifier: "event_joined_check"),
             alignment: .bottom
         )
         .zIndex(1)
-        .accessibility(identifier: "event_joined_check")
     }
 
     /// Disques et bâtonnets décoratifs de la maquette, positionnés depuis les coins de la photo.
