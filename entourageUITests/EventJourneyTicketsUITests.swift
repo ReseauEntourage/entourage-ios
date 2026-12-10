@@ -1,0 +1,587 @@
+import XCTest
+
+/// Scénarios de bout en bout des trois tickets du parcours participant (epic EN-9902), avec pour chacun les cas
+/// nominaux (`N…`) et 10 cas où « ça ne marche pas » (`F1…F10`). Les identifiants sont les mêmes que côté Android
+/// (`app/src/androidTest/.../e2e/Event*ScenarioTest.kt`) pour que le rapport relie les deux plateformes.
+///
+/// Faux backend (`StubBackend`) : l'événement 701 est ouvert depuis la zone « Autres » de l'accueil ; ses variantes
+/// (`UITEST_EVENT_VARIANT`), les pannes (`UITEST_EVENT_JOIN_FAILS`, `UITEST_EVENT_CHAT_FAILS`,
+/// `UITEST_CONVERSATION_FAILS`) et le lien universel à ouvrir (`UITEST_OPEN_URL`) se posent au lancement.
+class EventJourneyUITestCase: UITestCase {
+
+    private let welcomeDone = [
+        "onboarding.resource.welcome_watched_skipped", "onboarding.neighborhood.national_skipped",
+        "onboarding.outing.webinar_or_first_steps_skipped", "onboarding.outing.papotages_skipped"
+    ]
+
+    static let sheetIds = ["welcome", "how-it-works", "safe-space", "going-alone"]
+    static let sheetReadMinutes = ["welcome": 2, "how-it-works": 1, "safe-space": 2, "going-alone": 2]
+
+    func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
+
+    func scrollTo(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        var tries = 0
+        while !(element.exists && element.isHittable) && tries < 10 {
+            app.swipeUp()
+            tries += 1
+        }
+        XCTAssertTrue(element.exists && element.isHittable, "Élément hors écran : \(element)", file: file, line: line)
+    }
+
+    /// Lance l'app sur l'accueil (sans ouvrir d'événement) et attend la barre d'onglets.
+    func launchHome(environment: [String: String] = [:], language: String = "fr", locale: String = "fr_FR",
+                    extraArguments: [String] = [], expectTabBar: Bool = true) {
+        launchApp(events: welcomeDone, suggestions: "full", environment: environment,
+                  language: language, locale: locale, extraArguments: extraArguments)
+        if expectTabBar {
+            XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 25), "La barre d'onglets doit s'afficher")
+        }
+    }
+
+    /// Ouvre la page de l'événement 701 avec le rôle de l'utilisateur et une variante de l'événement.
+    func openEvent(role: String, variant: String? = nil, environment: [String: String] = [:], expectPage: Bool = true,
+                   language: String = "fr", locale: String = "fr_FR", extraArguments: [String] = []) {
+        var env = ["UITEST_EVENT_ROLE": role]
+        if let variant = variant { env["UITEST_EVENT_VARIANT"] = variant }
+        env.merge(environment) { _, new in new }
+        launchHome(environment: env, language: language, locale: locale, extraArguments: extraArguments)
+        let row = app.descendants(matching: .any)["suggestion_explorer_others-outing-701"].firstMatch
+        var tries = 0
+        while !(row.exists && row.isHittable) && tries < 6 {
+            app.swipeUp()
+            tries += 1
+        }
+        XCTAssertTrue(row.exists && row.isHittable, "Ligne de l'événement 701 hors écran")
+        row.tap()
+        if expectPage {
+            XCTAssertTrue(app.buttons["event_detail_primary_button"].waitForExistence(timeout: 15), "Le bouton du bas doit s'afficher")
+        }
+    }
+
+    /// Visiteur d'un événement sans limite de places : « Participer » mène directement à la confirmation.
+    func joinUnlimitedEvent(environment: [String: String] = [:]) {
+        openEvent(role: "visitor", variant: "unlimited", environment: environment)
+        app.buttons["event_detail_primary_button"].tap()
+        XCTAssertTrue(element("event_joined_title").waitForExistence(timeout: 12), "Écran de confirmation de l'inscription")
+    }
+
+    func clearMessageField() {
+        let field = element("event_joined_message")
+        scrollTo(field)
+        let text = (field.value as? String) ?? ""
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.9)).tap()
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: text.count + 5))
+    }
+
+    func labels(containing word: String) -> [String] {
+        app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", word)).allElementsBoundByIndex.map(\.label)
+    }
+
+    /// Ouvre un lien universel (couture `UITEST_OPEN_URL`) et attend l'accueil.
+    /// Une fiche ouverte par le lien recouvre la barre d'onglets : on ne l'attend donc que si `expectTabBar`.
+    func launchWithLink(_ path: String, language: String = "fr", locale: String = "fr_FR", extraArguments: [String] = [],
+                        expectTabBar: Bool = false) {
+        launchHome(environment: ["UITEST_OPEN_URL": "https://preprod.entourage.social" + path],
+                   language: language, locale: locale, extraArguments: extraArguments, expectTabBar: expectTabBar)
+    }
+}
+
+// MARK: - EN-9903 · Écran de confirmation après « Participer »
+
+final class EN9903JoinConfirmationUITests: EventJourneyUITestCase {
+
+    private let welcomeMessage = "Bonjour à tous ! Je m'appelle Camille et j'ai hâte de vous rencontrer !"
+
+    // N — nominaux
+
+    func testEN9903_N1_confirmationScreenIsComplete() {
+        joinUnlimitedEvent(environment: ["UITEST_USER_FIRSTNAME": "Camille"])
+        XCTAssertTrue(element("event_joined_title").label.hasPrefix("Vous êtes inscrit"), "Titre : \(element("event_joined_title").label)")
+        XCTAssertTrue(labels(containing: "C'est noté").isEmpty, "L'ancien titre « C'est noté, à … ! » ne doit plus apparaître")
+        XCTAssertFalse(labels(containing: "heureux de vous rencontrer").isEmpty, "Message de valorisation")
+        XCTAssertFalse(labels(containing: "Café partagé du 11e").isEmpty, "Rappel : nom de l'événement")
+        XCTAssertFalse(labels(containing: "rue des Lilas").isEmpty, "Rappel : adresse")
+        XCTAssertTrue(element("event_joined_calendar").exists, "Bouton « Ajouter au calendrier »")
+        screenshot("Haut de l'écran", settle: 1)
+        scrollTo(element("event_joined_message"))
+        XCTAssertEqual(element("event_joined_message").value as? String, welcomeMessage, "Message pré-rempli")
+        scrollTo(app.buttons["event_joined_later"])
+        XCTAssertTrue(element("event_joined_send").exists)
+        screenshot("Bas de l'écran")
+    }
+
+    func testEN9903_N2_sendPublishesTheMessageAndOpensTheConversation() {
+        joinUnlimitedEvent(environment: ["UITEST_USER_FIRSTNAME": "Camille"])
+        scrollTo(app.buttons["event_joined_send"])
+        app.buttons["event_joined_send"].tap()
+        let sent = waitForRequest("POST outings/701/chat_messages")
+        let chat = sent?.body["chat_message"] as? [String: Any]
+        XCTAssertEqual(chat?["content"] as? String, welcomeMessage, "Corps publié")
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertFalse(element("event_joined_title").exists, "L'écran de confirmation se ferme après l'envoi")
+        screenshot("Conversation de l'événement", settle: 1.5)
+    }
+
+    func testEN9903_N3a_titleAgreesWithAFemaleProfile() {
+        joinUnlimitedEvent(environment: ["UITEST_USER_GENDER": "female"])
+        XCTAssertEqual(element("event_joined_title").label, "Vous êtes inscrite !")
+        screenshot("Titre au féminin", settle: 0.5)
+    }
+
+    func testEN9903_N3b_titleAgreesWithAMaleProfile() {
+        joinUnlimitedEvent(environment: ["UITEST_USER_GENDER": "male"])
+        XCTAssertEqual(element("event_joined_title").label, "Vous êtes inscrit !")
+        screenshot("Titre au masculin", settle: 0.5)
+    }
+
+    func testEN9903_N3c_titleIsNeutralWhenGenderIsUnknown() {
+        joinUnlimitedEvent()
+        XCTAssertEqual(element("event_joined_title").label, "Vous êtes inscrit(e) !")
+        screenshot("Titre neutre", settle: 0.5)
+    }
+
+    // F — « ça ne marche pas »
+
+    func testEN9903_F01_joinRejectedByTheServerShowsNoConfirmation() {
+        openEvent(role: "visitor", variant: "unlimited", environment: ["UITEST_EVENT_JOIN_FAILS": "1"])
+        app.buttons["event_detail_primary_button"].tap()
+        waitForRequest("POST outings/701/users")
+        XCTAssertFalse(element("event_joined_title").waitForExistence(timeout: 4), "Pas d'écran de confirmation si l'inscription échoue")
+        XCTAssertEqual(app.buttons["event_detail_primary_button"].label, "Participer et rejoindre la discussion", "Le bouton « Participer » reste proposé")
+        XCTAssertTrue(requests(matching: "POST outings/701/chat_messages").isEmpty)
+        screenshot("Inscription refusée", settle: 1)
+    }
+
+    func testEN9903_F02_emptyMessageDisablesSend() {
+        joinUnlimitedEvent()
+        clearMessageField()
+        XCTAssertFalse(app.buttons["event_joined_send"].isEnabled, "« Envoyer » inactif champ vide")
+        screenshot("Champ vide", settle: 0.5)
+    }
+
+    func testEN9903_F03_whitespaceOnlyMessageDisablesSend() {
+        joinUnlimitedEvent()
+        clearMessageField()
+        element("event_joined_message").typeText("     ")
+        XCTAssertFalse(app.buttons["event_joined_send"].isEnabled, "« Envoyer » inactif avec des espaces seulement")
+        screenshot("Espaces seulement", settle: 0.5)
+    }
+
+    func testEN9903_F04_sendFailureKeepsTheTextAndShowsAnError() {
+        joinUnlimitedEvent(environment: ["UITEST_EVENT_CHAT_FAILS": "1", "UITEST_USER_FIRSTNAME": "Camille"])
+        scrollTo(app.buttons["event_joined_send"])
+        app.buttons["event_joined_send"].tap()
+        waitForRequest("POST outings/701/chat_messages")
+        XCTAssertTrue(element("event_joined_error").waitForExistence(timeout: 8), "Message d'erreur")
+        XCTAssertTrue(element("event_joined_title").exists, "On reste sur l'écran de confirmation")
+        XCTAssertEqual(element("event_joined_message").value as? String, welcomeMessage, "Le texte saisi est conservé")
+        screenshot("Échec d'envoi", settle: 0.5)
+    }
+
+    func testEN9903_F05_doubleTapOnSendPublishesOnlyOnce() {
+        joinUnlimitedEvent(environment: ["UITEST_USER_FIRSTNAME": "Camille"])
+        scrollTo(app.buttons["event_joined_send"])
+        app.buttons["event_joined_send"].doubleTap()
+        waitForRequest("POST outings/701/chat_messages")
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertEqual(requests(matching: "POST outings/701/chat_messages").count, 1, "Un seul message publié")
+        screenshot("Après double appui", settle: 0.5)
+    }
+
+    func testEN9903_F06_laterPublishesNothingAndGoesBackToTheEvent() {
+        joinUnlimitedEvent()
+        scrollTo(app.buttons["event_joined_later"])
+        app.buttons["event_joined_later"].tap()
+        XCTAssertTrue(app.buttons["event_detail_primary_button"].waitForExistence(timeout: 10), "Retour sur la page de l'événement")
+        XCTAssertTrue(requests(matching: "POST outings/701/chat_messages").isEmpty, "Rien n'est publié")
+        screenshot("Retour sur la page", settle: 1)
+    }
+
+    func testEN9903_F07_closeButtonPublishesNothingAndGoesBackToTheEvent() {
+        joinUnlimitedEvent()
+        element("event_joined_close").tap()
+        XCTAssertTrue(app.buttons["event_detail_primary_button"].waitForExistence(timeout: 10), "Retour sur la page de l'événement")
+        XCTAssertTrue(requests(matching: "POST outings/701/chat_messages").isEmpty, "Rien n'est publié")
+        screenshot("Retour sur la page", settle: 1)
+    }
+
+    func testEN9903_F08_longMessageWithEmojiAndLineBreakIsSentAsIs() {
+        joinUnlimitedEvent()
+        clearMessageField()
+        let long = String(repeating: "Bonjour à tous, ravi de vous rencontrer. ", count: 12) + "😊\nÀ samedi !"
+        element("event_joined_message").typeText(long)
+        scrollTo(app.buttons["event_joined_send"])
+        screenshot("Long message", settle: 0.5)
+        app.buttons["event_joined_send"].tap()
+        let sent = waitForRequest("POST outings/701/chat_messages")
+        let content = (sent?.body["chat_message"] as? [String: Any])?["content"] as? String
+        XCTAssertEqual(content, long, "Le message est publié tel que saisi")
+    }
+
+    func testEN9903_F09_missingFirstNameLeavesNoDanglingPhrase() {
+        joinUnlimitedEvent()
+        let text = (element("event_joined_message").value as? String) ?? ""
+        XCTAssertEqual(text, "Bonjour à tous ! J'ai hâte de vous rencontrer !", "Gabarit sans prénom : \(text)")
+        XCTAssertFalse(text.contains("Je m'appelle"), "Pas de « Je m'appelle » sans prénom")
+        screenshot("Sans prénom", settle: 0.5)
+    }
+
+    func testEN9903_F10_fullEventShowsTheSameScreenWithNoRequestWording() {
+        openEvent(role: "visitor", variant: "full")
+        app.buttons["event_detail_primary_button"].tap()
+        let request = app.buttons["Demander ma place"].firstMatch
+        XCTAssertTrue(request.waitForExistence(timeout: 10), "Modale des places limitées")
+        request.tap()
+        XCTAssertTrue(element("event_joined_title").waitForExistence(timeout: 10), "Écran de confirmation")
+        XCTAssertTrue(element("event_joined_title").label.hasPrefix("Vous êtes inscrit"), "L'inscription est confirmée : \(element("event_joined_title").label)")
+        for word in ["demande envoyée", "transmise", "confirmera"] {
+            XCTAssertTrue(labels(containing: word).isEmpty, "L'écran ne doit pas parler de « \(word) »")
+        }
+        screenshot("Événement complet", settle: 1)
+    }
+
+    /// Écart connu : le ticket (commentaire du 9 décembre) reformule la modale « Réservez votre place ! » sans notion
+    /// de demande ; le libellé attend le produit (tâche 6.6) et la modale dit encore « Demander ma place ».
+    func testEN9903_X1_limitedPlacesModalHasNoRequestWording() {
+        openEvent(role: "visitor")
+        app.buttons["event_detail_primary_button"].tap()
+        XCTAssertTrue(app.buttons["Demander ma place"].firstMatch.waitForExistence(timeout: 10) || app.staticTexts.firstMatch.waitForExistence(timeout: 10))
+        screenshot("Modale des places limitées", settle: 0.5)
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'demand'")).count, 0,
+                       "La modale ne doit plus parler de « demande » (libellé produit en attente)")
+    }
+}
+
+// MARK: - EN-9906 · Rassurer sur la page d'un événement
+
+final class EN9906EventPageUITests: EventJourneyUITestCase {
+
+    // N — nominaux
+
+    func testEN9906_N1_visitorSeesGuaranteeContactAndGoodToKnow() {
+        openEvent(role: "visitor")
+        XCTAssertEqual(app.buttons["event_detail_primary_button"].label, "Participer et rejoindre la discussion")
+        scrollTo(element("event_detail_first_time_link"))
+        for text in ["La garantie conviviale", "Gratuit", "Inclusif", "Rencontres conviviales", "Première fois ?"] {
+            XCTAssertFalse(labels(containing: text).isEmpty, "« \(text) » doit être affiché")
+        }
+        XCTAssertTrue(element("event_detail_contact_organizer").exists, "« Contacter l'organisateur »")
+        screenshot("Garantie conviviale", settle: 0.5)
+        scrollTo(element("event_detail_sheet_going-alone"))
+        XCTAssertTrue(app.staticTexts["Bon à savoir"].exists, "Bloc « Bon à savoir »")
+        screenshot("Bon à savoir")
+    }
+
+    /// Le ticket donne les textes des trois engagements ; la maquette (et l'app) en ont d'autres, plus courts.
+    func testEN9906_X1_guaranteeWordingMatchesTheTicket() {
+        openEvent(role: "visitor")
+        scrollTo(element("event_detail_first_time_link"))
+        screenshot("Textes des engagements", settle: 0.5)
+        XCTAssertFalse(labels(containing: "personne ne se sente seul").isEmpty, "Ticket : « L'organisateur est là pour que personne ne se sente seul »")
+        XCTAssertFalse(labels(containing: "avec ses différences").isEmpty, "Ticket : « Tout le monde est bienvenu, avec ses différences »")
+        XCTAssertFalse(labels(containing: "Aucun frais").isEmpty, "Ticket : « Aucun frais, aucune inscription payante »")
+    }
+
+    func testEN9906_N2a_writeButtonOpensThePrivateConversation() {
+        openEvent(role: "visitor")
+        element("event_detail_write").tap()
+        let request = waitForRequest("POST conversations")
+        XCTAssertEqual("\((request?.body["conversation"] as? [String: Any])?["user_id"] ?? "")", "2", "Conversation avec l'organisateur (id 2)")
+        screenshot("Conversation privée", settle: 1.5)
+    }
+
+    func testEN9906_N2b_contactOrganizerLinkOpensTheSamePrivateConversation() {
+        openEvent(role: "visitor")
+        scrollTo(element("event_detail_contact_organizer"))
+        element("event_detail_contact_organizer").tap()
+        let request = waitForRequest("POST conversations")
+        XCTAssertEqual("\((request?.body["conversation"] as? [String: Any])?["user_id"] ?? "")", "2", "Même conversation que « Écrire »")
+        screenshot("Conversation privée", settle: 1.5)
+    }
+
+    func testEN9906_N3_shareInTheHeaderOpensTheSystemShareSheet() {
+        openEvent(role: "visitor")
+        XCTAssertTrue(element("event_detail_share").isHittable, "Partager est dans l'en-tête")
+        element("event_detail_share").tap()
+        let sheet = app.otherElements["ActivityListView"]
+        XCTAssertTrue(sheet.waitForExistence(timeout: 8) || app.buttons["Copier"].waitForExistence(timeout: 2), "Feuille de partage du téléphone")
+        screenshot("Feuille de partage", settle: 1)
+        XCTAssertTrue(sentRequests.contains { $0.method == "ANALYTICS" && $0.path.contains("Share") }, "Le partage est mesuré : \(sentRequests.filter { $0.method == "ANALYTICS" }.map(\.path))")
+    }
+
+    func testEN9906_N4_descriptionHasNoSectionTitle() {
+        openEvent(role: "visitor")
+        XCTAssertGreaterThan(app.textViews.matching(NSPredicate(format: "label CONTAINS 'Un café pour se rencontrer' OR value CONTAINS 'Un café pour se rencontrer'")).count, 0,
+                             "La description est affichée")
+        XCTAssertFalse(app.staticTexts["À savoir"].exists, "Pas de titre « À savoir » au-dessus de la description")
+        screenshot("Description", settle: 0.5)
+    }
+
+    // F — « ça ne marche pas »
+
+    func testEN9906_F01_organizerSeesNoContactNoWriteNoGuaranteeNoGoodToKnow() {
+        openEvent(role: "organizer")
+        XCTAssertFalse(element("event_detail_write").exists, "Pas d'« Écrire »")
+        XCTAssertFalse(element("event_detail_contact_organizer").exists, "Pas de « Contacter l'organisateur »")
+        XCTAssertFalse(element("event_detail_first_time_link").exists, "Pas de garantie")
+        XCTAssertFalse(element("event_detail_sheet_welcome").exists, "Pas de « Bon à savoir »")
+        screenshot("Page organisateur", settle: 1)
+    }
+
+    func testEN9906_F02_memberSeesWriteBeforeTheEventAndGoodToKnowButNoGuarantee() {
+        openEvent(role: "member")
+        XCTAssertTrue(element("event_detail_write").exists, "« Écrire » reste visible pour un inscrit")
+        XCTAssertFalse(element("event_detail_first_time_link").exists, "Pas de garantie pour un inscrit")
+        XCTAssertFalse(element("event_detail_contact_organizer").exists, "« Contacter l'organisateur » réservé au non-inscrit")
+        scrollTo(element("event_detail_before_title"))
+        XCTAssertTrue(element("event_detail_before_title").exists, "Encart « Avant l'événement »")
+        scrollTo(element("event_detail_sheet_going-alone"))
+        screenshot("Page inscrit", settle: 0.5)
+    }
+
+    func testEN9906_F03_privateConversationFailureKeepsTheEventPage() {
+        openEvent(role: "visitor", environment: ["UITEST_CONVERSATION_FAILS": "1"])
+        element("event_detail_write").tap()
+        waitForRequest("POST conversations")
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertTrue(app.buttons["event_detail_primary_button"].exists, "On reste sur la page de l'événement")
+        XCTAssertEqual(app.state, .runningForeground, "L'app ne plante pas")
+        screenshot("Conversation impossible", settle: 0.5)
+    }
+
+    func testEN9906_F04_eventWithoutIdentifiedOrganizerHidesWriteAndContact() {
+        openEvent(role: "visitor", variant: "no_author")
+        XCTAssertFalse(element("event_detail_write").exists, "Pas d'« Écrire » sans organisateur")
+        XCTAssertFalse(element("event_detail_contact_organizer").exists, "Pas de « Contacter l'organisateur » sans organisateur")
+        screenshot("Sans organisateur", settle: 1)
+    }
+
+    func testEN9906_F05_endedEventHasNoBeforeTheEventBlockForAMember() {
+        openEvent(role: "member", variant: "past")
+        XCTAssertFalse(element("event_detail_before_title").exists, "Pas d'« Avant l'événement » une fois l'événement passé")
+        XCTAssertEqual(app.state, .runningForeground)
+        screenshot("Événement passé", settle: 1)
+    }
+
+    func testEN9906_F06_fullEventStillOffersToJoinWithoutRequestWording() {
+        openEvent(role: "visitor", variant: "full")
+        XCTAssertEqual(app.buttons["event_detail_primary_button"].label, "Participer et rejoindre la discussion")
+        for word in ["demande envoyée", "en attente", "transmise"] {
+            XCTAssertTrue(labels(containing: word).isEmpty, "La page ne doit pas parler de « \(word) »")
+        }
+        screenshot("Événement complet", settle: 1)
+    }
+
+    func testEN9906_F07_shareIsNoLongerInTheSettingsMenu() {
+        openEvent(role: "member")
+        element("event_detail_settings").tap()
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertFalse(app.staticTexts["Partager l'événement"].exists, "Le menu ⚙ ne propose plus « Partager »")
+        screenshot("Menu paramètres", settle: 0.5)
+    }
+
+    func testEN9906_F08_doubleTapOnASheetOpensItOnce() {
+        openEvent(role: "visitor")
+        scrollTo(element("event_detail_sheet_welcome"))
+        element("event_detail_sheet_welcome").doubleTap()
+        XCTAssertTrue(app.buttons["event_sheet_back_to_event"].waitForExistence(timeout: 6), "La fiche s'ouvre")
+        app.buttons["event_sheet_back_to_event"].tap()
+        XCTAssertTrue(app.buttons["event_detail_primary_button"].waitForExistence(timeout: 6), "Un seul retour ramène à la page")
+        XCTAssertFalse(app.buttons["event_sheet_back_to_event"].exists, "Pas de seconde fiche empilée")
+        screenshot("Retour après double appui", settle: 1)
+    }
+
+    func testEN9906_F09_eventDetailLoadFailureShowsNoGhostBlocksAndDoesNotCrash() {
+        openEvent(role: "visitor", variant: "load_fails", expectPage: false)
+        Thread.sleep(forTimeInterval: 4)
+        XCTAssertEqual(app.state, .runningForeground, "L'app ne plante pas")
+        XCTAssertFalse(element("event_detail_first_time_link").exists, "Pas de bloc fantôme")
+        XCTAssertFalse(element("event_detail_sheet_welcome").exists, "Pas de bloc fantôme")
+        screenshot("Chargement en erreur", settle: 0.5)
+    }
+
+    func testEN9906_F10_goodToKnowListsExactlyTheDeliveredSheetsInOrder() {
+        openEvent(role: "visitor")
+        scrollTo(element("event_detail_sheet_going-alone"))
+        let frames = Self.sheetIds.map { element("event_detail_sheet_\($0)").frame.minY }
+        XCTAssertEqual(frames, frames.sorted(), "Ordre : bienvenu·e, comment ça se passe, espace bienveillant, seul·e")
+        XCTAssertEqual(Set(frames).count, 4, "Aucune ligne en double")
+        let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'event_detail_sheet_'")).count
+        XCTAssertEqual(rows, 4, "Quatre fiches livrées (la FAQ n'est pas encore listée)")
+        XCTAssertFalse(element("event_detail_sheet_faq").exists, "« Questions fréquentes » absente (limite connue)")
+        screenshot("Fiches listées")
+    }
+}
+
+// MARK: - EN-9912 · Fiches de contenu du participant
+
+final class EN9912SheetsUITests: EventJourneyUITestCase {
+
+    // N — nominaux
+
+    func testEN9912_N1_everySheetOpensFullScreenWithKickerTitleAndContent() {
+        openEvent(role: "visitor")
+        for id in Self.sheetIds {
+            scrollTo(element("event_detail_sheet_\(id)"))
+            element("event_detail_sheet_\(id)").tap()
+            XCTAssertTrue(element("event_sheet_\(id)").waitForExistence(timeout: 6), "Titre de la fiche \(id)")
+            XCTAssertTrue(app.buttons["event_sheet_back"].exists, "Barre avec retour")
+            let minutes = Self.sheetReadMinutes[id] ?? 0
+            XCTAssertFalse(labels(containing: "Fiche · \(minutes) min de lecture").isEmpty, "Mention « Fiche · \(minutes) min de lecture » pour \(id)")
+            XCTAssertGreaterThan(app.staticTexts.count, 5, "Contenu de la fiche \(id)")
+            screenshot("Fiche \(id)", settle: 0.5)
+            app.buttons["event_sheet_back_to_event"].tap()
+            XCTAssertTrue(app.buttons["event_detail_primary_button"].waitForExistence(timeout: 6))
+        }
+    }
+
+    func testEN9912_N2_backReturnsToTheOriginScreenFromBothButtons() {
+        openEvent(role: "visitor")
+        scrollTo(element("event_detail_sheet_safe-space"))
+        element("event_detail_sheet_safe-space").tap()
+        XCTAssertTrue(app.buttons["event_sheet_back"].waitForExistence(timeout: 6))
+        app.buttons["event_sheet_back"].tap()
+        XCTAssertTrue(app.buttons["event_detail_primary_button"].waitForExistence(timeout: 6), "La flèche ramène à l'événement")
+        scrollTo(element("event_detail_sheet_safe-space"))
+        element("event_detail_sheet_safe-space").tap()
+        XCTAssertTrue(app.buttons["event_sheet_back_to_event"].waitForExistence(timeout: 6))
+        app.buttons["event_sheet_back_to_event"].tap()
+        XCTAssertTrue(app.buttons["event_detail_primary_button"].waitForExistence(timeout: 6), "« Retour à l'événement » aussi")
+        screenshot("Retour à l'événement", settle: 0.5)
+    }
+
+    func testEN9912_N3_howItWorksOpensOnTheEverybodyIsWelcomeBanner() {
+        openEvent(role: "visitor")
+        scrollTo(element("event_detail_sheet_how-it-works"))
+        element("event_detail_sheet_how-it-works").tap()
+        XCTAssertTrue(element("event_sheet_how-it-works").waitForExistence(timeout: 6))
+        XCTAssertFalse(labels(containing: "Tout le monde est le bienvenu").isEmpty, "Encart « Tout le monde est le bienvenu »")
+        screenshot("Comment ça se passe", settle: 0.5)
+    }
+
+    func testEN9912_N4_deepLinkOpensTheSheetAndIsMeasured() {
+        launchWithLink("/app/event-sheets/safe-space")
+        XCTAssertTrue(element("event_sheet_safe-space").waitForExistence(timeout: 15), "La fiche s'ouvre par son lien profond")
+        XCTAssertTrue(sentRequests.contains { $0.method == "ANALYTICS" && $0.path.hasSuffix("safe_space") }, "L'ouverture est mesurée : \(sentRequests.filter { $0.method == "ANALYTICS" })")
+        screenshot("Fiche ouverte par lien profond", settle: 0.5)
+    }
+
+    func testEN9912_N5_everyRowHasItsOwnIconAndReadingTimeInTheCatalogOrder() {
+        openEvent(role: "visitor")
+        scrollTo(element("event_detail_sheet_going-alone"))
+        for id in Self.sheetIds {
+            let row = element("event_detail_sheet_\(id)")
+            XCTAssertTrue(row.exists, "Ligne \(id)")
+            XCTAssertTrue(row.label.contains("min de lecture"), "Durée dans la ligne \(id) : \(row.label)")
+            XCTAssertGreaterThan(row.images.count, 0, "Icône propre à la fiche \(id)")
+        }
+        screenshot("Icônes des fiches")
+    }
+
+    // F — « ça ne marche pas »
+
+    func testEN9912_F01_deepLinkWithUnknownIdentifierIsIgnored() {
+        launchWithLink("/app/event-sheets/does-not-exist", expectTabBar: true)
+        Thread.sleep(forTimeInterval: 6)
+        XCTAssertFalse(app.buttons["event_sheet_back"].exists, "Aucune fiche vide")
+        XCTAssertTrue(app.tabBars.firstMatch.exists, "On reste sur l'accueil")
+        screenshot("Identifiant inconnu", settle: 0.5)
+    }
+
+    func testEN9912_F02_deepLinkToAnOrganizerSheetNotDeliveredIsIgnored() {
+        launchWithLink("/app/event-sheets/remind-event", expectTabBar: true)
+        Thread.sleep(forTimeInterval: 6)
+        XCTAssertFalse(app.buttons["event_sheet_back"].exists, "Fiche du créateur non livrée : ignorée")
+        XCTAssertTrue(app.tabBars.firstMatch.exists)
+        screenshot("Fiche du créateur", settle: 0.5)
+    }
+
+    func testEN9912_F03_deepLinkWithoutIdentifierIsIgnored() {
+        launchWithLink("/app/event-sheets", expectTabBar: true)
+        Thread.sleep(forTimeInterval: 6)
+        XCTAssertFalse(app.buttons["event_sheet_back"].exists)
+        XCTAssertTrue(app.tabBars.firstMatch.exists)
+        screenshot("Sans identifiant", settle: 0.5)
+    }
+
+    func testEN9912_F04_deepLinkWhileLoggedOut() throws {
+        throw XCTSkip("Le faux backend connecte toujours un utilisateur : le cas « app non connectée » ne se rejoue qu'à la main ou avec l'écran de connexion réel.")
+    }
+
+    func testEN9912_F05a_sheetInGermanShowsTranslatedTitleOrFrenchFallbackNeverAKey() {
+        launchWithLink("/app/event-sheets/welcome", language: "de", locale: "de_DE")
+        XCTAssertTrue(element("event_sheet_welcome").waitForExistence(timeout: 15), "La fiche s'ouvre en allemand")
+        XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'event_'")).count, 0, "Aucune clé de traduction brute")
+        XCTAssertFalse(element("event_sheet_welcome").label.isEmpty, "Titre non vide")
+        screenshot("Fiche en allemand", settle: 0.5)
+    }
+
+    func testEN9912_F05b_sheetInArabicShowsTranslatedTitleOrFrenchFallbackNeverAKey() {
+        launchWithLink("/app/event-sheets/welcome", language: "ar", locale: "ar_SA")
+        XCTAssertTrue(element("event_sheet_welcome").waitForExistence(timeout: 15), "La fiche s'ouvre en arabe")
+        XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'event_'")).count, 0, "Aucune clé de traduction brute")
+        XCTAssertFalse(element("event_sheet_welcome").label.isEmpty, "Titre non vide")
+        screenshot("Fiche en arabe", settle: 0.5)
+    }
+
+    func testEN9912_F06_sheetStaysReadableAtTheLargestTextSize() {
+        launchWithLink("/app/event-sheets/going-alone",
+                       extraArguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        XCTAssertTrue(element("event_sheet_going-alone").waitForExistence(timeout: 15))
+        screenshot("Texte agrandi, haut", settle: 0.5)
+        XCTAssertTrue(app.buttons["event_sheet_back"].isHittable, "Retour atteignable")
+        scrollTo(app.buttons["event_sheet_back_to_event"])
+        screenshot("Texte agrandi, bas")
+    }
+
+    func testEN9912_F07_backFromADeepLinkClosesTheSheetCleanly() {
+        launchWithLink("/app/event-sheets/welcome")
+        XCTAssertTrue(element("event_sheet_welcome").waitForExistence(timeout: 15))
+        app.buttons["event_sheet_back"].tap()
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 6), "Retour à l'accueil")
+        XCTAssertFalse(element("event_sheet_welcome").exists)
+        screenshot("Retour à l'accueil", settle: 0.5)
+    }
+
+    func testEN9912_F08_openingASheetFromTheEventPageIsMeasured() {
+        openEvent(role: "visitor")
+        scrollTo(element("event_detail_sheet_how-it-works"))
+        element("event_detail_sheet_how-it-works").tap()
+        XCTAssertTrue(element("event_sheet_how-it-works").waitForExistence(timeout: 6))
+        XCTAssertTrue(sentRequests.contains { $0.method == "ANALYTICS" && $0.path.hasSuffix("how_it_works") }, "Mesure d'ouverture : \(sentRequests.filter { $0.method == "ANALYTICS" })")
+        XCTAssertEqual(sentRequests.filter { $0.method == "ANALYTICS" && $0.path.hasSuffix("how_it_works") }.count, 1, "Une seule mesure par ouverture")
+    }
+
+    func testEN9912_F09_secondSheetShowsItsOwnContent() {
+        openEvent(role: "visitor")
+        scrollTo(element("event_detail_sheet_welcome"))
+        element("event_detail_sheet_welcome").tap()
+        XCTAssertTrue(element("event_sheet_welcome").waitForExistence(timeout: 6))
+        app.buttons["event_sheet_back_to_event"].tap()
+        XCTAssertTrue(app.buttons["event_detail_primary_button"].waitForExistence(timeout: 6))
+        scrollTo(element("event_detail_sheet_going-alone"))
+        element("event_detail_sheet_going-alone").tap()
+        XCTAssertTrue(element("event_sheet_going-alone").waitForExistence(timeout: 6), "Titre de la seconde fiche")
+        XCTAssertFalse(element("event_sheet_welcome").exists, "Rien de la première fiche")
+        XCTAssertFalse(labels(containing: "Fiche · 2 min de lecture").isEmpty)
+        screenshot("Seconde fiche", settle: 0.5)
+    }
+
+    func testEN9912_F10_sheetHasTheSameContentForAVisitorAndForAMember() {
+        openEvent(role: "visitor")
+        scrollTo(element("event_detail_sheet_safe-space"))
+        element("event_detail_sheet_safe-space").tap()
+        XCTAssertTrue(element("event_sheet_safe-space").waitForExistence(timeout: 6))
+        let visitorLabels = app.staticTexts.allElementsBoundByIndex.map(\.label)
+        screenshot("Fiche vue par le visiteur", settle: 0.5)
+        app.terminate()
+
+        openEvent(role: "member")
+        scrollTo(element("event_detail_sheet_safe-space"))
+        element("event_detail_sheet_safe-space").tap()
+        XCTAssertTrue(element("event_sheet_safe-space").waitForExistence(timeout: 6))
+        let memberLabels = app.staticTexts.allElementsBoundByIndex.map(\.label)
+        screenshot("Fiche vue par l'inscrit", settle: 0.5)
+        XCTAssertEqual(visitorLabels, memberLabels, "Même contenu quel que soit le rôle")
+    }
+}
