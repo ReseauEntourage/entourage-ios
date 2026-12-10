@@ -2532,14 +2532,13 @@ Choose a topic to get started.";
 "event_unregister_error" = "An error occurred, your registration was not cancelled.";
 
 /* Home: "Mes événements" block (EN-9899) */
-"home_my_events_title" = "My events";
+"home_my_events_title" = "Upcoming events";
 "home_my_events_badge" = "Registered";
 "home_my_events_badge_a11y" = "Registered";
 "home_my_events_online" = "Online";
 "home_my_events_empty_tagline" = "Meet your neighbours";
-"home_my_events_empty_subtitle" = "Gatherings near you to share friendly moments.";
-"home_my_events_see_all" = "See all";
-"home_my_events_cta_discover" = "See events";
+"home_my_events_empty_subtitle" = "There are no events at the moment.\nYou can propose one and invite your neighbours.";
+"home_my_events_cta_guide" = "Read the guide to organise an event";
 "home_my_events_cta_propose" = "Propose an event";
 "event_detail_quit_button" = "Leave the event";
 "event_detail_share_a11y" = "Share the event";

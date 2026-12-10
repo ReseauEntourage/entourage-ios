@@ -209,4 +209,196 @@ final class HomeRefonteUITests: UITestCase {
         XCTAssertGreaterThanOrEqual(journey.ctaButton(.webinar).frame.height, 44)
         screenshot("Police agrandie : bouton atteignable")
     }
+
+    // MARK: - EN-9939 : « Événements à venir »
+
+    private var upcomingTitle: XCUIElement { text("Événements à venir") }
+    private var upcomingSeeAll: XCUIElement { app.buttons["home_my_events_see_all"] }
+    private func eventCard(_ id: Int) -> XCUIElement { app.buttons["home_my_event_\(id)"] }
+    /// Cartes d'événement présentes sur l'accueil, de gauche à droite.
+    private var eventCardIds: [Int] {
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'home_my_event_'")).allElementsBoundByIndex
+            .sorted { $0.frame.minX < $1.frame.minX }
+            .compactMap { Int($0.identifier.replacingOccurrences(of: "home_my_event_", with: "")) }
+    }
+
+    /// Un événement au format de `GET outings`. Dates en 2099 (futures) ou 2020 (terminées) : le test ne dépend pas de la date du jour.
+    private func outing(_ id: Int, _ title: String, start: String, end: String? = nil, status: String = "open",
+                        online: Bool = false, member: Bool = false) -> [String: Any] {
+        var metadata: [String: Any] = ["starts_at": start + "T17:00:00.000+00:00", "display_address": "Rue de Test, Paris 11e"]
+        if let end = end { metadata["ends_at"] = end + "T19:00:00.000+00:00" }
+        return ["id": id, "uuid": "uitest-outing-\(id)", "uuid_v2": "uitest-outing-\(id)", "status": status, "title": title,
+                "online": online, "member": member, "members_count": 3, "metadata": metadata]
+    }
+
+    private func json(_ list: [[String: Any]]) -> String {
+        String(data: (try? JSONSerialization.data(withJSONObject: list)) ?? Data("[]".utf8), encoding: .utf8) ?? "[]"
+    }
+
+    private func homeEnvironment(registered: [[String: Any]], nearby: [[String: Any]], extra: [String: String] = [:]) -> [String: String] {
+        ["UITEST_REGISTERED_EVENTS": json(registered), "UITEST_NEARBY_EVENTS": json(nearby)].merging(extra) { $1 }
+    }
+
+    /// Inscrit d'abord (badge), puis les proches par date ; un événement dans les deux listes n'apparaît qu'une fois ; date courte ;
+    /// « Voir tout » ouvre l'onglet Événements ; appuyer sur une carte ouvre l'événement. Sans « Mes événements ».
+    func testUpcomingEventsShowRegisteredFirstThenNearbyByDate() {
+        // Samedi 14 mars 2099 (inscrit), jeudi 12 (proche), dimanche 15 (proche) ; l'événement 701 est dans les deux listes.
+        let saturday = outing(701, "Atelier couture", start: "2099-03-14", member: true)
+        launchApp(events: welcomeDone, environment: homeEnvironment(
+            registered: [saturday],
+            nearby: [outing(802, "Dimanche en famille", start: "2099-03-15"), saturday, outing(801, "Café du jeudi", start: "2099-03-12")]))
+        waitForHome()
+
+        XCTAssertTrue(upcomingTitle.waitForExistence(timeout: 10), "Titre « Événements à venir »")
+        XCTAssertTrue(eventCard(701).waitForExistence(timeout: 10))
+        XCTAssertFalse(text("Mes événements").exists, "« Mes événements » n'existe plus")
+        XCTAssertEqual(eventCardIds, [701, 801, 802], "Inscrit d'abord, puis les proches par date, sans doublon")
+        screenshot("Événements à venir : inscrit puis proches")
+
+        // Badge pour l'inscrit seulement : le libellé d'accessibilité commence par « Inscrit ».
+        XCTAssertTrue(eventCard(701).label.hasPrefix("Inscrit. Atelier couture."), eventCard(701).label)
+        XCTAssertFalse(eventCard(801).label.contains("Inscrit"), eventCard(801).label)
+        // Date courte : « Sam. 14 mars à 18 h » (l'heure dépend du fuseau du simulateur).
+        XCTAssertNotNil(eventCard(801).label.range(of: "Jeu\\. 12 mars à \\d{1,2} h", options: .regularExpression), "Date courte : \(eventCard(801).label)")
+        XCTAssertTrue(eventCard(801).label.contains("Paris 11e"), "Lieu")
+
+        // « Voir tout » à droite du titre.
+        XCTAssertTrue(upcomingSeeAll.exists && upcomingSeeAll.isHittable, "« Voir tout »")
+        XCTAssertEqual(upcomingSeeAll.label, "Voir tout")
+        XCTAssertGreaterThan(upcomingSeeAll.frame.minX, upcomingTitle.frame.maxX, "« Voir tout » à droite du titre")
+
+        step("Appui sur une carte ouvre l'événement") {
+            eventCard(701).tap()
+            XCTAssertNotNil(waitForRequest("GET outings/701"), "Le détail de l'événement est demandé")
+        }
+        screenshot("Détail de l'événement", settle: 1)
+    }
+
+    func testUpcomingEventsSeeAllOpensTheEventsTab() {
+        launchApp(events: welcomeDone, environment: homeEnvironment(registered: [], nearby: [outing(801, "Café du jeudi", start: "2099-03-12")]))
+        waitForHome()
+        XCTAssertTrue(eventCard(801).waitForExistence(timeout: 10), "Un événement proche sans inscription s'affiche")
+        XCTAssertFalse(eventCard(801).label.contains("Inscrit"))
+        XCTAssertTrue(upcomingSeeAll.isHittable)
+        upcomingSeeAll.tap()
+        XCTAssertTrue(app.tabBars.buttons["Événements"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.tabBars.buttons["Événements"].isSelected, "L'onglet Événements est ouvert")
+        screenshot("Onglet Événements ouvert par Voir tout", settle: 1)
+    }
+
+    /// Échec (b) : aucun événement dans les deux listes : titre conservé, carte « Rencontrez vos voisins », bouton « Proposer un
+    /// événement » (plus de « Voir les événements »), lien vers le guide, pas de « Voir tout » ; les deux liens fonctionnent.
+    func testUpcomingEventsEmptyStateProposesAnEventAndLinksToTheGuide() {
+        launchApp(events: welcomeDone, environment: homeEnvironment(registered: [], nearby: [], extra: ["UITEST_GUIDE": "1"]))
+        waitForHome()
+
+        XCTAssertTrue(upcomingTitle.waitForExistence(timeout: 10), "Le titre reste affiché à l'état vide")
+        XCTAssertTrue(text("Rencontrez vos voisins").waitForExistence(timeout: 5))
+        let subtitle = anyElement("home_events_empty_subtitle")
+        // VoiceOver lit la phrase d'un trait (le retour à la ligne devient une espace) ; à l'écran, deux lignes au moins.
+        XCTAssertEqual(subtitle.label, "Il n'y a pas d'événements pour le moment. Vous pouvez en proposer un et inviter vos voisins.")
+        XCTAssertGreaterThan(subtitle.frame.height, 30, "Deux phrases sur deux lignes")
+        let propose = app.buttons["home_events_propose"]
+        XCTAssertEqual(propose.label, "Proposer un événement")
+        XCTAssertEqual(app.buttons["home_events_read_guide"].label, "Lire le guide pour organiser un événement")
+        XCTAssertFalse(app.buttons["Voir les événements"].exists, "« Voir les événements » n'existe plus")
+        XCTAssertFalse(upcomingSeeAll.exists && upcomingSeeAll.isHittable, "« Voir tout » est masqué")
+        XCTAssertTrue(eventCardIds.isEmpty)
+        screenshot("État vide")
+
+        step("Lire le guide ouvre la fiche pédagogique") {
+            let guide = app.buttons["home_events_read_guide"]
+            scrollToVisible(guide)
+            guide.tap()
+        }
+        screenshot("Fiche du guide", settle: 1)
+        XCTAssertTrue(text("Contenu pédagogique").waitForExistence(timeout: 10), "La fiche pédagogique s'ouvre")
+        app.buttons["Retour"].tap()
+
+        step("Proposer un événement ouvre la création") {
+            let button = app.buttons["home_events_propose"]
+            scrollToVisible(button)
+            button.tap()
+            XCTAssertTrue(anyElement("event_form_title").waitForExistence(timeout: 10), "Le formulaire de création d'événement s'ouvre")
+        }
+        screenshot("Création d'un événement", settle: 1)
+    }
+
+    /// Échec (c) : annulés et terminés écartés, doublon (liste inscrits et liste proches) une seule fois, 5 cartes au plus, inscrits en tête.
+    func testUpcomingEventsDropCancelledAndFinishedEventsAndKeepFive() {
+        let mine = outing(701, "Mon atelier", start: "2099-03-20", member: true)
+        let registered = [mine,
+                          outing(702, "Mon événement annulé", start: "2099-03-10", status: "cancelled", member: true),
+                          outing(703, "Mon événement terminé", start: "2020-03-10", end: "2020-03-10", member: true)]
+        let nearby = [mine,
+                      outing(811, "Proche 1", start: "2099-03-11"), outing(812, "Proche 2", start: "2099-03-12"),
+                      outing(813, "Proche 3", start: "2099-03-13"), outing(814, "Proche 4", start: "2099-03-14"),
+                      outing(815, "Proche 5", start: "2099-03-15"), outing(816, "Proche 6", start: "2099-03-16"),
+                      outing(817, "Proche annulé", start: "2099-03-09", status: "cancelled")]
+        launchApp(events: welcomeDone, environment: homeEnvironment(registered: registered, nearby: nearby))
+        waitForHome()
+
+        XCTAssertTrue(eventCard(701).waitForExistence(timeout: 10))
+        XCTAssertEqual(eventCardIds, [701, 811, 812, 813, 814],
+                       "5 cartes : l'inscrit (une seule fois) puis les 4 plus proches dans le temps ; ni annulés ni terminés")
+        screenshot("Cinq événements au plus")
+    }
+
+    /// Échec (e) : l'appel des événements proches échoue (erreur serveur) : les inscriptions restent affichées. Sans inscription,
+    /// on ne sait pas s'il n'y a rien : ni état vide ni titre orphelin.
+    func testUpcomingEventsStillShowRegisteredEventsWhenTheNearbyCallFails() {
+        launchApp(events: welcomeDone, environment: homeEnvironment(
+            registered: [outing(701, "Mon atelier", start: "2099-03-20", member: true)], nearby: [],
+            extra: ["UITEST_NEARBY_FAILS": "1"]))
+        waitForHome()
+        XCTAssertTrue(eventCard(701).waitForExistence(timeout: 10), "L'inscription reste affichée")
+        XCTAssertEqual(eventCardIds, [701])
+        XCTAssertTrue(upcomingTitle.exists)
+        XCTAssertTrue(eventCard(701).label.hasPrefix("Inscrit."))
+        XCTAssertFalse(text("Rencontrez vos voisins").exists, "Pas d'état vide")
+        XCTAssertFalse(requests(matching: "GET outings").isEmpty, "L'appel des proches a bien eu lieu (et échoué)")
+        screenshot("Proches en erreur, inscrit affiché")
+        app.terminate()
+
+        launchApp(events: welcomeDone, environment: homeEnvironment(registered: [], nearby: [], extra: ["UITEST_NEARBY_FAILS": "1"]))
+        waitForHome()
+        XCTAssertNotNil(waitForRequest("GET outings"))
+        RunLoop.current.run(until: Date().addingTimeInterval(1.5))
+        XCTAssertFalse(upcomingTitle.exists, "Pas de titre orphelin")
+        XCTAssertFalse(text("Rencontrez vos voisins").exists, "Pas d'état vide quand on ne sait pas")
+        screenshot("Proches en erreur et aucune inscription : rien")
+    }
+
+    /// Sans suggestion, la section monte juste sous le carrousel du parcours, avant les outils solidaires.
+    func testUpcomingEventsComeRightAfterTheJourneyCarouselWhenThereIsNoSuggestion() {
+        launchApp(events: [], environment: homeEnvironment(registered: [], nearby: [outing(801, "Café du jeudi", start: "2099-03-12")]))
+        let journey = WelcomeJourneyScreen(app: app)
+        XCTAssertTrue(journey.waitUntilVisible())
+        XCTAssertTrue(upcomingTitle.waitForExistence(timeout: 10))
+        let carousel = journey.carousel.frame
+        XCTAssertGreaterThan(upcomingTitle.frame.minY, carousel.maxY - 1, "Sous le carrousel")
+        XCTAssertLessThan(upcomingTitle.frame.minY - carousel.maxY, 90, "Juste sous le carrousel, sans zone vide")
+        screenshot("Événements à venir juste après le carrousel")
+    }
+
+    /// Avec une suggestion, la section reste sous ses zones. Sans parcours ni suggestion, elle est en tête de l'accueil.
+    func testUpcomingEventsStayBelowTheSuggestionAndMoveUpWithoutIt() {
+        let nearby = [outing(801, "Café du jeudi", start: "2099-03-12")]
+        launchApp(events: welcomeDone, suggestions: "full", environment: homeEnvironment(registered: [], nearby: nearby))
+        waitForHome()
+        XCTAssertTrue(text("Une idée de rencontre pour vous").waitForExistence(timeout: 20))
+        XCTAssertTrue(eventCard(801).waitForExistence(timeout: 10) || scrollToVisible(eventCard(801)))
+        let suggestion = text("Une idée de rencontre pour vous").frame.minY
+        XCTAssertFalse(upcomingTitle.exists && upcomingTitle.frame.minY < suggestion, "Sous la suggestion, pas au-dessus")
+        scrollToVisible(upcomingTitle)
+        screenshot("Avec suggestion : événements dessous")
+        app.terminate()
+
+        launchApp(events: welcomeDone, environment: homeEnvironment(registered: [], nearby: nearby))
+        waitForHome()
+        XCTAssertTrue(upcomingTitle.waitForExistence(timeout: 10))
+        XCTAssertLessThan(upcomingTitle.frame.minY, 520, "Sans suggestion ni parcours, la section est en tête de l'accueil")
+        XCTAssertLessThan(upcomingTitle.frame.minY, text("Vos outils solidaires").frame.minY)
+        screenshot("Sans suggestion : événements en tête")
+    }
 }

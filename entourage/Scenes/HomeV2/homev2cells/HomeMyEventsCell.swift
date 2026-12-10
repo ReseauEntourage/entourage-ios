@@ -2,9 +2,9 @@
 //  HomeMyEventsCell.swift
 //  entourage
 //
-//  Bloc « Mes événements » de la home (EN-9899) : les événements à venir auxquels le membre est inscrit, en défilement
-//  horizontal (avec un lien « Tout voir »), ou, quand il n'y en a aucun, une illustration, une accroche, une phrase
-//  d'explication et deux actions (jamais de titre orphelin). Rendu aligné sur la maquette Claude Design.
+//  Section « Événements à venir » de la home (EN-9899, EN-9939) : jusqu'à 5 événements, ceux où le membre est inscrit
+//  d'abord (badge « ✓ Inscrit »), en défilement horizontal avec un lien « Voir tout » ; quand il n'y en a aucun, une
+//  carte « Rencontrez vos voisins » qui pousse à proposer un événement. Rendu aligné sur la maquette Claude Design.
 //
 
 import UIKit
@@ -16,6 +16,8 @@ private enum MyEventsStyle {
     static let badgeBackground = UIColor(hexString: "#DEF1E8")
     static let badgeText = UIColor(hexString: "#208054")
     static let imageTint = UIColor(hexString: "#FFEADC")
+    /// Cadre beige des cartes d'événement (maquette : bordure 1 px #FFEADC).
+    static let cardBorder = UIColor(hexString: "#FFEADC")
     static let orange = UIColor(hexString: "#FF9739")
 
     /// Ombre douce orangée des cartes de la home (`1px 1px 4px rgba(255,156,93,·)`).
@@ -28,11 +30,12 @@ private enum MyEventsStyle {
 }
 
 // Dans une sous-classe d'UIControl, `Event` désigne `UIControl.Event` : on passe par `EntourageEvent`.
-/// Carte d'un événement inscrit (maquette EN-9899) : photo pleine hauteur à gauche (77 pt), puis, à droite, le badge « Inscrit »,
-/// le titre (2 lignes), la date et l'heure, et le lieu (ou « En visio »).
+/// Carte d'un événement à venir (maquette EN-9939) : photo pleine hauteur collée à gauche (90 pt), cadre beige de 1 px,
+/// coins arrondis, sans ombre ; à droite, le badge « Inscrit » (seulement si le membre est inscrit), le titre (2 lignes),
+/// la date et l'heure au format court, et le lieu (ou « En visio »).
 final class HomeMyEventCardView: UIControl {
 
-    private static let cardWidth: CGFloat = 270
+    private static let cardWidth: CGFloat = 290
     private static let imageWidth: CGFloat = 90
 
     /// Même règle de lieu que `HomeCellEvent` (dernier élément de l'adresse) ; « En visio » pour un événement en ligne.
@@ -44,16 +47,24 @@ final class HomeMyEventCardView: UIControl {
         return event.addressName ?? ""
     }
 
-    init(event: EntourageEvent) {
+    /// Date courte de la carte (« Jeu. 11 déc. à 18 h »), « - » sans date.
+    static func dateText(for event: EntourageEvent) -> String {
+        guard let start = event.getStartEndDate().startDate else { return "-" }
+        return HomeUpcomingEvents.shortDate(start)
+    }
+
+    init(item: HomeUpcomingEventItem) {
+        let event = item.event
         super.init(frame: .zero)
         backgroundColor = .clear
-        layer.cornerRadius = 20
-        MyEventsStyle.applyShadow(to: layer, alpha: 0.35)
+        layer.cornerRadius = 15
 
-        // Le contenu est rogné aux coins arrondis dans un conteneur interne : l'ombre reste sur la carte.
+        // Le contenu est rogné aux coins arrondis dans un conteneur interne, avec le cadre beige de 1 px.
         let clip = UIView()
         clip.backgroundColor = .white
-        clip.layer.cornerRadius = 20
+        clip.layer.cornerRadius = 15
+        clip.layer.borderWidth = 1
+        clip.layer.borderColor = MyEventsStyle.cardBorder.cgColor
         clip.clipsToBounds = true
         clip.isUserInteractionEnabled = false
         clip.translatesAutoresizingMaskIntoConstraints = false
@@ -69,7 +80,8 @@ final class HomeMyEventCardView: UIControl {
         title.textColor = MyEventsStyle.ink
         title.numberOfLines = 2
 
-        let date = Self.detailLabel(event.startDateFormatted)
+        let dateText = Self.dateText(for: event)
+        let date = Self.detailLabel(dateText)
         let placeText = Self.placeText(for: event)
         let place = Self.detailLabel(placeText)
         place.isHidden = placeText.isEmpty
@@ -80,6 +92,7 @@ final class HomeMyEventCardView: UIControl {
         badge.translatesAutoresizingMaskIntoConstraints = false
         let badgeRow = UIView()
         badgeRow.addSubview(badge)
+        badgeRow.isHidden = !item.isRegistered
         NSLayoutConstraint.activate([
             badge.topAnchor.constraint(equalTo: badgeRow.topAnchor),
             badge.bottomAnchor.constraint(equalTo: badgeRow.bottomAnchor),
@@ -126,11 +139,16 @@ final class HomeMyEventCardView: UIControl {
             texts.trailingAnchor.constraint(equalTo: textContainer.trailingAnchor, constant: -12),
             heightAnchor.constraint(greaterThanOrEqualToConstant: 110)
         ])
+        // La photo ne décide pas de la hauteur : sans contrainte qui s'y oppose, la résolution d'Auto Layout (iOS 26)
+        // retenait la hauteur naturelle de l'image téléchargée. La carte prend la hauteur de ses textes, 110 pt au moins.
+        let preferredHeight = heightAnchor.constraint(equalToConstant: 110)
+        preferredHeight.priority = UILayoutPriority(250)
+        preferredHeight.isActive = true
 
         // Un seul élément VoiceOver : état d'inscription, titre, date, lieu.
         isAccessibilityElement = true
         accessibilityTraits = .button
-        accessibilityLabel = ["home_my_events_badge_a11y".localized, event.title, event.startDateFormatted, placeText]
+        accessibilityLabel = [item.isRegistered ? "home_my_events_badge_a11y".localized : "", event.title, dateText, placeText]
             .filter { !$0.isEmpty }
             .joined(separator: ". ")
         accessibilityIdentifier = "home_my_event_\(event.uid)"
@@ -227,11 +245,12 @@ final class HomeMyEventsCell: UITableViewCell {
     var onEventTapped: ((Event) -> Void)?
     var onSeeEventsTapped: (() -> Void)?
     var onProposeEventTapped: (() -> Void)?
+    var onReadGuideTapped: (() -> Void)?
 
     private let ui_title = UILabel()
     private let ui_see_all = UIButton(type: .system)
     private let ui_content = UIStackView()
-    private var events = [Event]()
+    private var items = [HomeUpcomingEventItem]()
 
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
@@ -256,7 +275,7 @@ final class HomeMyEventsCell: UITableViewCell {
         ui_title.accessibilityTraits = .header
 
         // Lien « Tout voir » à droite du titre (affiché seulement quand il y a des événements).
-        ui_see_all.setTitle("home_my_events_see_all".localized, for: .normal)
+        ui_see_all.setTitle("home_v2_see_all".localized, for: .normal)
         ui_see_all.setTitleColor(MyEventsStyle.orange, for: .normal)
         ui_see_all.titleLabel?.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(for: ApplicationTheme.getFontQuickSandBold(size: 13))
         ui_see_all.titleLabel?.adjustsFontForContentSizeCategory = true
@@ -294,17 +313,17 @@ final class HomeMyEventsCell: UITableViewCell {
         ])
     }
 
-    /// Liste vide : état vide (illustration, accroche, explication, deux actions) ; sinon, toutes les cartes en défilement horizontal.
-    func configure(events newEvents: [Event]) {
-        events = newEvents
-        ui_see_all.isHidden = newEvents.isEmpty
+    /// Liste vide : état vide (illustration, accroche, explication, bouton et lien) ; sinon, toutes les cartes en défilement horizontal.
+    func configure(items newItems: [HomeUpcomingEventItem]) {
+        items = newItems
+        ui_see_all.isHidden = newItems.isEmpty
         ui_content.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        ui_content.addArrangedSubview(newEvents.isEmpty ? makeEmptyState() : makeCarousel(events: newEvents))
+        ui_content.addArrangedSubview(newItems.isEmpty ? makeEmptyState() : makeCarousel(items: newItems))
     }
 
     // MARK: - Carrousel
 
-    private func makeCarousel(events: [Event]) -> UIView {
+    private func makeCarousel(items: [HomeUpcomingEventItem]) -> UIView {
         let scroll = UIScrollView()
         scroll.showsHorizontalScrollIndicator = false
         scroll.clipsToBounds = false
@@ -314,8 +333,8 @@ final class HomeMyEventsCell: UITableViewCell {
         cards.spacing = 10
         cards.alignment = .fill
         cards.translatesAutoresizingMaskIntoConstraints = false
-        for (index, event) in events.enumerated() {
-            let card = HomeMyEventCardView(event: event)
+        for (index, item) in items.enumerated() {
+            let card = HomeMyEventCardView(item: item)
             card.tag = index
             card.addTarget(self, action: #selector(cardTapped(_:)), for: .touchUpInside)
             cards.addArrangedSubview(card)
@@ -334,8 +353,8 @@ final class HomeMyEventsCell: UITableViewCell {
     }
 
     @objc private func cardTapped(_ sender: UIControl) {
-        guard sender.tag < events.count else { return }
-        onEventTapped?(events[sender.tag])
+        guard sender.tag < items.count else { return }
+        onEventTapped?(items[sender.tag].event)
     }
 
     // MARK: - État vide
@@ -350,6 +369,7 @@ final class HomeMyEventsCell: UITableViewCell {
 
         let tagline = UILabel()
         tagline.text = "home_my_events_empty_tagline".localized
+        tagline.accessibilityIdentifier = "home_events_empty_title"
         tagline.font = UIFontMetrics(forTextStyle: .subheadline).scaledFont(for: ApplicationTheme.getFontQuickSandBold(size: 15))
         tagline.adjustsFontForContentSizeCategory = true
         tagline.textColor = MyEventsStyle.ink
@@ -358,6 +378,7 @@ final class HomeMyEventsCell: UITableViewCell {
 
         let subtitle = UILabel()
         subtitle.text = "home_my_events_empty_subtitle".localized
+        subtitle.accessibilityIdentifier = "home_events_empty_subtitle"
         subtitle.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(for: ApplicationTheme.getFontNunitoRegular(size: 13))
         subtitle.adjustsFontForContentSizeCategory = true
         subtitle.textColor = MyEventsStyle.muted
@@ -365,23 +386,27 @@ final class HomeMyEventsCell: UITableViewCell {
         subtitle.numberOfLines = 0
 
         let primary = UIButton(type: .system)
-        primary.setTitle("home_my_events_cta_discover".localized, for: .normal)
+        primary.accessibilityIdentifier = "home_events_propose"
+        primary.setTitle("home_my_events_cta_propose".localized, for: .normal)
         primary.titleLabel?.font = ApplicationTheme.getFontQuickSandBold(size: 14)
         primary.titleLabel?.adjustsFontForContentSizeCategory = true
         primary.backgroundColor = .appOrange
         primary.setTitleColor(.white, for: .normal)
         primary.layer.cornerRadius = 22
         primary.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
-        primary.addTarget(self, action: #selector(seeEventsTapped), for: .touchUpInside)
+        primary.addTarget(self, action: #selector(proposeEventTapped), for: .touchUpInside)
 
-        // CTA secondaire : simple lien orange, comme dans la maquette.
+        // Lien secondaire discret vers la fiche pédagogique « créer un événement ».
         let secondary = UIButton(type: .system)
-        secondary.setTitle("home_my_events_cta_propose".localized, for: .normal)
-        secondary.setTitleColor(MyEventsStyle.orange, for: .normal)
-        secondary.titleLabel?.font = ApplicationTheme.getFontNunitoBold(size: 13)
+        secondary.accessibilityIdentifier = "home_events_read_guide"
+        secondary.setTitle("home_my_events_cta_guide".localized, for: .normal)
+        secondary.setTitleColor(MyEventsStyle.muted, for: .normal)
+        secondary.titleLabel?.font = ApplicationTheme.getFontNunitoRegular(size: 13)
         secondary.titleLabel?.adjustsFontForContentSizeCategory = true
-        secondary.heightAnchor.constraint(greaterThanOrEqualToConstant: 36).isActive = true
-        secondary.addTarget(self, action: #selector(proposeEventTapped), for: .touchUpInside)
+        secondary.titleLabel?.numberOfLines = 0
+        secondary.titleLabel?.textAlignment = .center
+        secondary.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+        secondary.addTarget(self, action: #selector(readGuideTapped), for: .touchUpInside)
 
         // L'illustration reste centrée malgré l'alignement `fill` de la pile.
         let illustrationRow = UIView()
@@ -401,11 +426,11 @@ final class HomeMyEventsCell: UITableViewCell {
         stack.setCustomSpacing(8, after: primary)
         stack.translatesAutoresizingMaskIntoConstraints = false
 
-        // Carte aux angles arrondis à 20 pt et à l'ombre orangée de la maquette.
+        // Carte aux angles arrondis à 24 pt et à l'ombre orangée de la maquette (rgba(255,156,93,.28)).
         let card = UIView()
         card.backgroundColor = .white
-        card.layer.cornerRadius = 20
-        MyEventsStyle.applyShadow(to: card.layer, alpha: 0.22)
+        card.layer.cornerRadius = 24
+        MyEventsStyle.applyShadow(to: card.layer, alpha: 0.28)
         card.addSubview(stack)
         NSLayoutConstraint.activate([
             stack.topAnchor.constraint(equalTo: card.topAnchor, constant: 16),
@@ -460,4 +485,5 @@ final class HomeMyEventsCell: UITableViewCell {
 
     @objc private func seeEventsTapped() { onSeeEventsTapped?() }
     @objc private func proposeEventTapped() { onProposeEventTapped?() }
+    @objc private func readGuideTapped() { onReadGuideTapped?() }
 }
