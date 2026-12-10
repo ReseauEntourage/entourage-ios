@@ -43,6 +43,8 @@ class EventDetailFeedViewController: UIViewController {
 
     override func viewDidLoad() {
         NotificationCenter.default.addObserver(self, selector: #selector(refreshEvent), name: NSNotification.Name(rawValue: "RefreshEventDetail"), object: nil)
+        // « Réessayer » sur la feuille d'erreur standard : on relance le chargement tant que la page n'a pas d'événement.
+        NotificationCenter.default.addObserver(self, selector: #selector(retryAfterAPIError), name: NSNotification.Name(kNotificationAPIErrorRetry), object: nil)
         super.viewDidLoad()
 
         view.backgroundColor = .white
@@ -120,6 +122,11 @@ class EventDetailFeedViewController: UIViewController {
         updateEvent()
     }
 
+    @objc private func retryAfterAPIError() {
+        guard model.loadFailed, viewIfLoaded?.window != nil else { return }
+        updateEvent()
+    }
+
     @objc func updateEvent() {
         getEventDetail(hasToRefreshLists: true)
     }
@@ -188,10 +195,17 @@ class EventDetailFeedViewController: UIViewController {
             SVProgressHUD.dismiss()
 
             if let _ = error {
-                // En cas d’erreur, on ferme l’écran
-                self.goBack()
+                // Premier chargement : écran d'erreur standard avec « Réessayer » (au lieu d'une page vide).
+                // Rafraîchissement d'une page déjà affichée : on ferme l'écran, comme avant.
+                if self.model.event == nil {
+                    self.model.isLoading = false
+                    self.model.loadFailed = true
+                } else {
+                    self.goBack()
+                }
                 return
             }
+            self.model.loadFailed = false
 
             if event == nil {
                 let alertController = UIAlertController(title: "Attention",

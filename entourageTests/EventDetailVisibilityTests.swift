@@ -55,6 +55,31 @@ final class EventDetailVisibilityTests: XCTestCase {
         XCTAssertFalse(blocks.showsWelcomeGuarantee)
     }
 
+    /// Décision du PM : une fois l'événement passé, le participant n'a plus « Bon à savoir », ni « Se désinscrire »,
+    /// ni « Quitter l'événement » ; « Écrire » reste.
+    func testParticipantAfterTheEventHasNoGoodToKnowNoLeaving() {
+        let after = date("2026-12-07T08:00:00+01:00")
+        let blocks = EventDetailVisibility.blocks(role: .participant, eventEnd: date("2026-12-06T17:00:00+01:00"),
+                                                  now: after, calendar: calendar)
+        XCTAssertFalse(blocks.showsGoodToKnow)
+        XCTAssertFalse(blocks.allowsLeaving)
+        XCTAssertTrue(blocks.showsWriteToOrganizer)
+    }
+
+    func testParticipantBeforeTheEventCanLeave() {
+        let blocks = EventDetailVisibility.blocks(role: .participant, eventEnd: date("2026-12-06T17:00:00+01:00"),
+                                                  now: date("2026-12-04T10:00:00+01:00"), calendar: calendar)
+        XCTAssertTrue(blocks.allowsLeaving)
+    }
+
+    func testVisitorAfterTheEventHasNoGoodToKnowNoContactButStillCanWrite() {
+        let blocks = EventDetailVisibility.blocks(role: .visitor, eventEnd: date("2026-12-06T17:00:00+01:00"),
+                                                  now: date("2026-12-07T08:00:00+01:00"), calendar: calendar)
+        XCTAssertFalse(blocks.showsGoodToKnow)
+        XCTAssertFalse(blocks.showsContactOrganizer)
+        XCTAssertTrue(blocks.showsWriteToOrganizer)
+    }
+
     func testParticipantWithoutEndDateKeepsBeforeTheEvent() {
         let blocks = EventDetailVisibility.blocks(role: .participant, eventEnd: nil,
                                                   now: date("2026-12-07T08:00:00+01:00"), calendar: calendar)
@@ -65,5 +90,13 @@ final class EventDetailVisibilityTests: XCTestCase {
         let blocks = EventDetailVisibility.blocks(role: .organizer, eventEnd: date("2026-12-06T17:00:00+01:00"),
                                                   now: date("2026-12-04T10:00:00+01:00"), calendar: calendar)
         XCTAssertEqual(blocks, EventDetailBlocks())
+    }
+
+    func testOrganizerInitialsFromTheDisplayName() {
+        XCTAssertEqual(EventDetailViewModel.initials(of: "Marie D."), "MD")
+        XCTAssertEqual(EventDetailViewModel.initials(of: "alex"), "A")
+        XCTAssertEqual(EventDetailViewModel.initials(of: "Jean-Paul Martin"), "JP")
+        XCTAssertEqual(EventDetailViewModel.initials(of: "  éloïse  l. "), "ÉL")
+        XCTAssertEqual(EventDetailViewModel.initials(of: ""), "")
     }
 }

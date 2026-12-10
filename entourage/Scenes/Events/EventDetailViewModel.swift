@@ -39,6 +39,8 @@ final class EventDetailViewModel: ObservableObject {
 
     @Published var event: Event?
     @Published var isLoading = true
+    /// Le chargement de l'événement a échoué : l'écran d'erreur « Erreur serveur » / « Réessayer » s'affiche.
+    @Published var loadFailed = false
     @Published var registrationStatus: EventRegistrationStatus = .hidden
 
     var actions = EventDetailActions()
@@ -138,6 +140,19 @@ final class EventDetailViewModel: ObservableObject {
     }
 
     var organizerAvatarURL: String? { event?.author?.avatarURL }
+
+    /// Initiales de l'organisateur (« Marie D. » → « MD »), pour la pastille quand il n'a pas de photo.
+    var organizerInitials: String { Self.initials(of: event?.author?.displayName ?? "") }
+
+    static func initials(of name: String) -> String {
+        let letters = name.split(whereSeparator: { $0 == " " || $0 == "-" })
+            .compactMap { $0.first { $0.isLetter } }
+        return String(letters.prefix(2)).uppercased()
+    }
+
+    /// Le participant ne peut plus se désinscrire une fois l'événement passé : ni bandeau, ni bouton du bas.
+    var showsPrimaryButton: Bool { role != .participant || blocks.allowsLeaving }
+    var showsRegistrationBanner: Bool { registrationStatus != .registered || blocks.allowsLeaving }
 
     /// Nom de l'organisateur au format renvoyé par l'API (« Prénom N. »), pour « … sera là pour vous accueillir ».
     var hostName: String? {

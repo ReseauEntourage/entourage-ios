@@ -39,7 +39,10 @@ class APIErrorPresenter: NSObject {
 
         let sheet = APIErrorBottomSheetViewController()
         sheet.statusCode = statusCode
-        sheet.onRetry = { [weak self] in self?.isPresenting = false }
+        sheet.onRetry = { [weak self] in
+            self?.isPresenting = false
+            NotificationCenter.default.post(name: NSNotification.Name(kNotificationAPIErrorRetry), object: nil)
+        }
         sheet.onDismiss = { [weak self] in self?.isPresenting = false }
 
         if #available(iOS 15.0, *) {

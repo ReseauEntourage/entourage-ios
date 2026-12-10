@@ -14,8 +14,8 @@ class EventJourneyUITestCase: UITestCase {
         "onboarding.outing.webinar_or_first_steps_skipped", "onboarding.outing.papotages_skipped"
     ]
 
-    static let sheetIds = ["welcome", "how-it-works", "safe-space", "going-alone"]
-    static let sheetReadMinutes = ["welcome": 2, "how-it-works": 1, "safe-space": 2, "going-alone": 2]
+    static let sheetIds = ["welcome", "how-it-works", "safe-space", "going-alone", "faq"]
+    static let sheetReadMinutes = ["welcome": 2, "how-it-works": 1, "safe-space": 2, "going-alone": 2, "faq": 3]
 
     func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
 
@@ -302,6 +302,23 @@ final class EN9906EventPageUITests: EventJourneyUITestCase {
                        "Maquette : « Rencontres conviviales · Moment de partage et d'échanges dans la bonne humeur »")
     }
 
+    /// Décision du PM : un fond de barre apparaît dès que la page défile, pour que les boutons du haut ne recouvrent pas le texte.
+    func testEN9906_N5_topBarGetsABackgroundAsSoonAsThePageScrolls() {
+        openEvent(role: "visitor")
+        XCTAssertEqual(element("event_detail_top_bar_state").label, "top", "En haut de page : boutons flottants sans fond")
+        app.swipeUp()
+        XCTAssertTrue(NSPredicate(format: "label == 'scrolled'").evaluate(with: element("event_detail_top_bar_state"))
+                      || element("event_detail_top_bar_state").waitForExistence(timeout: 2), "Marqueur présent")
+        let scrolled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'scrolled'"),
+                                                 object: element("event_detail_top_bar_state"))
+        XCTAssertEqual(XCTWaiter().wait(for: [scrolled], timeout: 4), .completed, "Après défilement : fond de barre affiché")
+        screenshot("Barre du haut avec fond", settle: 0.5)
+        app.swipeDown()
+        app.swipeDown()
+        let top = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'top'"), object: element("event_detail_top_bar_state"))
+        XCTAssertEqual(XCTWaiter().wait(for: [top], timeout: 4), .completed, "Retour en haut : le fond disparaît")
+    }
+
     func testEN9906_N2a_writeButtonOpensThePrivateConversation() {
         openEvent(role: "visitor")
         element("event_detail_write").tap()
@@ -376,11 +393,26 @@ final class EN9906EventPageUITests: EventJourneyUITestCase {
         screenshot("Sans organisateur", settle: 1)
     }
 
-    func testEN9906_F05_endedEventHasNoBeforeTheEventBlockForAMember() {
-        openEvent(role: "member", variant: "past")
-        XCTAssertFalse(element("event_detail_before_title").exists, "Pas d'« Avant l'événement » une fois l'événement passé")
+    /// Décision du PM : une fois l'événement passé, plus de « Avant l'événement », de « Bon à savoir »,
+    /// de « Se désinscrire » ni de « Quitter l'événement » pour un inscrit ; « Écrire » reste.
+    func testEN9906_F05_endedEventHidesBeforeTheEventGoodToKnowAndLeavingForAMember() {
+        openEvent(role: "member", variant: "past", expectPage: false)
+        XCTAssertTrue(element("event_detail_title").waitForExistence(timeout: 15), "La page s'affiche")
+        XCTAssertFalse(element("event_detail_before_title").exists, "Pas d'« Avant l'événement »")
+        XCTAssertFalse(element("event_detail_sheet_welcome").exists, "Pas de « Bon à savoir »")
+        XCTAssertFalse(app.buttons["event_detail_primary_button"].exists, "Pas de « Quitter l'événement »")
+        XCTAssertTrue(labels(containing: "Se désinscrire").isEmpty, "Pas de « Se désinscrire »")
+        XCTAssertTrue(element("event_detail_write").exists, "« Écrire » reste")
         XCTAssertEqual(app.state, .runningForeground)
-        screenshot("Événement passé", settle: 1)
+        screenshot("Événement passé, inscrit", settle: 1)
+    }
+
+    func testEN9906_F05b_endedEventHidesGoodToKnowAndContactForAVisitor() {
+        openEvent(role: "visitor", variant: "past")
+        XCTAssertFalse(element("event_detail_sheet_welcome").exists, "Pas de « Bon à savoir »")
+        XCTAssertFalse(element("event_detail_contact_organizer").exists, "Pas de « Contacter l'organisateur »")
+        XCTAssertTrue(element("event_detail_write").exists, "« Écrire » reste")
+        screenshot("Événement passé, visiteur", settle: 1)
     }
 
     func testEN9906_F06_fullEventStillOffersToJoinWithoutRequestWording() {
@@ -411,24 +443,51 @@ final class EN9906EventPageUITests: EventJourneyUITestCase {
         screenshot("Retour après double appui", settle: 1)
     }
 
-    func testEN9906_F09_eventDetailLoadFailureShowsNoGhostBlocksAndDoesNotCrash() {
+    /// Décision du PM : l'échec de chargement affiche l'écran d'erreur standard (« Erreur serveur », « Réessayer »)
+    /// et non une page vide. La feuille d'erreur de l'app passe par-dessus ; derrière, la page garde le même message.
+    func testEN9906_F09_eventDetailLoadFailureShowsTheStandardErrorScreenNotABlankPage() {
         openEvent(role: "visitor", variant: "load_fails", expectPage: false)
-        Thread.sleep(forTimeInterval: 4)
-        XCTAssertEqual(app.state, .runningForeground, "L'app ne plante pas")
+        XCTAssertTrue(app.buttons["Réessayer"].firstMatch.waitForExistence(timeout: 15), "Feuille d'erreur standard avec « Réessayer »")
+        XCTAssertTrue(app.staticTexts["Erreur serveur"].firstMatch.exists, "Titre « Erreur serveur »")
+        screenshot("Feuille d'erreur standard", settle: 0.5)
+        app.buttons["Fermer"].firstMatch.tap()
+        XCTAssertTrue(element("event_detail_error_title").waitForExistence(timeout: 6), "Derrière la feuille, la page n'est pas vide")
+        XCTAssertEqual(element("event_detail_error_title").label, "Erreur serveur")
         XCTAssertFalse(element("event_detail_first_time_link").exists, "Pas de bloc fantôme")
         XCTAssertFalse(element("event_detail_sheet_welcome").exists, "Pas de bloc fantôme")
-        screenshot("Chargement en erreur", settle: 0.5)
+        screenshot("Page en erreur après fermeture", settle: 0.5)
+        XCTAssertEqual(app.state, .runningForeground, "L'app ne plante pas")
     }
 
-    func testEN9906_F10_goodToKnowListsExactlyTheDeliveredSheetsInOrder() {
+    func testEN9906_F09b_retryOnThePageReloadsTheEvent() {
+        openEvent(role: "visitor", variant: "load_fails", expectPage: false)
+        XCTAssertTrue(app.buttons["Fermer"].firstMatch.waitForExistence(timeout: 15))
+        app.buttons["Fermer"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["event_detail_error_retry"].waitForExistence(timeout: 6), "« Réessayer » sur la page")
+        let before = requests(matching: "GET outings/701").count
+        app.buttons["event_detail_error_retry"].tap()
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertGreaterThan(requests(matching: "GET outings/701").count, before, "« Réessayer » relance le chargement")
+    }
+
+    func testEN9906_F09c_retryOnTheErrorSheetReloadsTheEvent() {
+        openEvent(role: "visitor", variant: "load_fails", expectPage: false)
+        XCTAssertTrue(app.buttons["Réessayer"].firstMatch.waitForExistence(timeout: 15))
+        let before = requests(matching: "GET outings/701").count
+        app.buttons["Réessayer"].firstMatch.tap()
+        Thread.sleep(forTimeInterval: 3)
+        XCTAssertGreaterThan(requests(matching: "GET outings/701").count, before,
+                             "« Réessayer » de la feuille relance le chargement. Envoyées : \(sentRequests.map(\.signature))")
+    }
+
+    func testEN9906_F10_goodToKnowListsTheFiveSheetsInOrder() {
         openEvent(role: "visitor")
-        scrollTo(element("event_detail_sheet_going-alone"))
+        scrollTo(element("event_detail_sheet_faq"))
         let frames = Self.sheetIds.map { element("event_detail_sheet_\($0)").frame.minY }
-        XCTAssertEqual(frames, frames.sorted(), "Ordre : bienvenu·e, comment ça se passe, espace bienveillant, seul·e")
-        XCTAssertEqual(Set(frames).count, 4, "Aucune ligne en double")
+        XCTAssertEqual(frames, frames.sorted(), "Ordre : bienvenu·e, comment ça se passe, espace bienveillant, seul·e, questions fréquentes")
+        XCTAssertEqual(Set(frames).count, 5, "Aucune ligne en double")
         let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'event_detail_sheet_'")).count
-        XCTAssertEqual(rows, 4, "Quatre fiches livrées (la FAQ n'est pas encore listée)")
-        XCTAssertFalse(element("event_detail_sheet_faq").exists, "« Questions fréquentes » absente (limite connue)")
+        XCTAssertEqual(rows, 5, "Cinq fiches livrées, « Questions fréquentes » comprise")
         screenshot("Fiches listées")
     }
 }
@@ -448,7 +507,7 @@ final class EN9912SheetsUITests: EventJourneyUITestCase {
             XCTAssertTrue(app.buttons["event_sheet_back"].exists, "Barre avec retour")
             let minutes = Self.sheetReadMinutes[id] ?? 0
             XCTAssertFalse(labels(containing: "Fiche · \(minutes) min de lecture").isEmpty, "Mention « Fiche · \(minutes) min de lecture » pour \(id)")
-            XCTAssertGreaterThan(app.staticTexts.count, 5, "Contenu de la fiche \(id)")
+            XCTAssertGreaterThan(app.staticTexts.count, id == "faq" ? 3 : 5, "Contenu de la fiche \(id)")
             screenshot("Fiche \(id)", settle: 0.5)
             app.buttons["event_sheet_back_to_event"].tap()
             XCTAssertTrue(app.buttons["event_detail_primary_button"].waitForExistence(timeout: 6))
@@ -488,7 +547,7 @@ final class EN9912SheetsUITests: EventJourneyUITestCase {
 
     func testEN9912_N5_everyRowHasItsOwnIconAndReadingTimeInTheCatalogOrder() {
         openEvent(role: "visitor")
-        scrollTo(element("event_detail_sheet_going-alone"))
+        scrollTo(element("event_detail_sheet_faq"))
         for id in Self.sheetIds {
             let row = element("event_detail_sheet_\(id)")
             XCTAssertTrue(row.exists, "Ligne \(id)")
@@ -496,6 +555,71 @@ final class EN9912SheetsUITests: EventJourneyUITestCase {
             XCTAssertGreaterThan(row.images.count, 0, "Icône propre à la fiche \(id)")
         }
         screenshot("Icônes des fiches")
+    }
+
+    /// Fiche « Questions fréquentes » (textes fournis par le PM le 10 décembre) : sept questions repliables,
+    /// la première est dépliée à l'ouverture.
+    func testEN9912_N6_faqSheetShowsTheSevenQuestionsWithTheFirstAnswerOpen() {
+        openEvent(role: "visitor")
+        scrollTo(element("event_detail_sheet_faq"))
+        element("event_detail_sheet_faq").tap()
+        XCTAssertTrue(element("event_sheet_faq").waitForExistence(timeout: 6))
+        XCTAssertEqual(element("event_sheet_faq").label, "Vos questions avant l'événement")
+        for index in 0..<7 {
+            XCTAssertTrue(element("event_sheet_faq_question_\(index)").exists, "Question \(index + 1)")
+        }
+        XCTAssertEqual(element("event_sheet_faq_question_0").label, "C'est gratuit ?")
+        XCTAssertEqual(element("event_sheet_faq_question_6").label, "Je n'ai pas de smartphone ou je ne suis pas très à l'aise avec l'application.")
+        XCTAssertFalse(labels(containing: "Oui, les événements Entourage sont gratuits.").isEmpty, "Première réponse dépliée")
+        screenshot("Questions fréquentes", settle: 0.5)
+        element("event_sheet_faq_question_1").tap()
+        XCTAssertFalse(labels(containing: "Ce n'est pas obligatoire.").isEmpty, "La deuxième réponse se déplie")
+        XCTAssertTrue(labels(containing: "Oui, les événements Entourage sont gratuits.").isEmpty, "La première se replie")
+        XCTAssertFalse(labels(containing: "Posez-la à l'organisateur").isEmpty, "Encadré « Une autre question ? »")
+        screenshot("Deuxième réponse dépliée", settle: 0.5)
+    }
+
+    /// « Comment ça se passe » se termine par un bloc « Questions fréquentes » qui mène à la fiche du même nom.
+    func testEN9912_N7_howItWorksLinksToTheFaqSheetAndComesBack() {
+        openEvent(role: "visitor")
+        scrollTo(element("event_detail_sheet_how-it-works"))
+        element("event_detail_sheet_how-it-works").tap()
+        XCTAssertTrue(element("event_sheet_how-it-works").waitForExistence(timeout: 6))
+        scrollTo(element("event_sheet_link_faq_0"))
+        XCTAssertEqual(element("event_sheet_link_faq_0").label, "C'est gratuit ?")
+        XCTAssertEqual(element("event_sheet_link_faq_1").label, "Et si je ne parle pas bien français ?")
+        screenshot("Bloc questions fréquentes", settle: 0.5)
+        element("event_sheet_link_faq_1").tap()
+        XCTAssertTrue(element("event_sheet_faq").waitForExistence(timeout: 6), "La fiche FAQ s'ouvre")
+        XCTAssertEqual(app.buttons["event_sheet_back_to_event"].label, "Retour à la fiche")
+        app.buttons["event_sheet_back_to_event"].tap()
+        XCTAssertTrue(element("event_sheet_how-it-works").waitForExistence(timeout: 6), "Retour sur « Comment ça se passe »")
+    }
+
+    /// « Écrire à l'équipe Entourage » ouvre une conversation privée avec le contact Entourage (décision du PM).
+    func testEN9912_N8_writeToTheTeamOpensThePrivateConversationWithTheEntourageContact() {
+        openEvent(role: "visitor", environment: ["UITEST_MODERATOR": "1"])
+        scrollTo(element("event_detail_sheet_safe-space"))
+        element("event_detail_sheet_safe-space").tap()
+        XCTAssertTrue(element("event_sheet_safe-space").waitForExistence(timeout: 6))
+        XCTAssertTrue(app.buttons["event_sheet_write_team"].waitForExistence(timeout: 8), "Bouton « Écrire à l'équipe Entourage »")
+        XCTAssertEqual(app.buttons["event_sheet_write_team"].label, "Écrire à l'équipe Entourage")
+        screenshot("Écrire à l'équipe Entourage", settle: 0.5)
+        app.buttons["event_sheet_write_team"].tap()
+        let request = waitForRequest("POST conversations")
+        XCTAssertEqual("\((request?.body["conversation"] as? [String: Any])?["user_id"] ?? "")", "3", "Conversation avec le contact Entourage (id 3)")
+        screenshot("Conversation avec l'équipe", settle: 1.5)
+    }
+
+    func testEN9912_N9_noEntourageContactHidesTheWriteToTheTeamButton() {
+        openEvent(role: "visitor")
+        scrollTo(element("event_detail_sheet_safe-space"))
+        element("event_detail_sheet_safe-space").tap()
+        XCTAssertTrue(element("event_sheet_safe-space").waitForExistence(timeout: 6))
+        Thread.sleep(forTimeInterval: 3)
+        XCTAssertFalse(app.buttons["event_sheet_write_team"].exists, "Sans contact Entourage connu, le bouton est masqué (jamais de mail)")
+        XCTAssertTrue(app.buttons["event_sheet_back_to_event"].exists)
+        screenshot("Sans contact Entourage", settle: 0.5)
     }
 
     // F — « ça ne marche pas »
@@ -541,6 +665,10 @@ final class EN9912SheetsUITests: EventJourneyUITestCase {
         XCTAssertTrue(element("event_sheet_welcome").waitForExistence(timeout: 15), "La fiche s'ouvre en arabe")
         XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'event_'")).count, 0, "Aucune clé de traduction brute")
         XCTAssertFalse(element("event_sheet_welcome").label.isEmpty, "Titre non vide")
+        // Fiche non traduite (repli en français) : mise en page et texte alignés à gauche, retour à gauche.
+        let width = app.windows.firstMatch.frame.width
+        XCTAssertLessThan(element("event_sheet_welcome").frame.minX, width * 0.2, "Titre aligné à gauche")
+        XCTAssertLessThan(app.buttons["event_sheet_back"].frame.minX, width * 0.2, "Retour à gauche")
         screenshot("Fiche en arabe", settle: 0.5)
     }
 
@@ -561,6 +689,25 @@ final class EN9912SheetsUITests: EventJourneyUITestCase {
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 6), "Retour à l'accueil")
         XCTAssertFalse(element("event_sheet_welcome").exists)
         screenshot("Retour à l'accueil", settle: 0.5)
+    }
+
+    /// Décision du PM : « Retour à l'événement » seulement depuis la page d'un événement ; par un lien profond, « Fermer ».
+    func testEN9912_F07b_sheetOpenedByALinkOffersCloseInsteadOfBackToTheEvent() {
+        launchWithLink("/app/event-sheets/welcome")
+        XCTAssertTrue(element("event_sheet_welcome").waitForExistence(timeout: 15))
+        XCTAssertEqual(app.buttons["event_sheet_back_to_event"].label, "Fermer")
+        XCTAssertTrue(labels(containing: "Retour à l'événement").isEmpty)
+        screenshot("Fiche ouverte par lien : Fermer", settle: 0.5)
+        app.buttons["event_sheet_back_to_event"].tap()
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 6), "« Fermer » ramène à l'accueil")
+    }
+
+    func testEN9912_F07c_sheetOpenedFromTheEventPageKeepsBackToTheEvent() {
+        openEvent(role: "visitor")
+        scrollTo(element("event_detail_sheet_welcome"))
+        element("event_detail_sheet_welcome").tap()
+        XCTAssertTrue(element("event_sheet_welcome").waitForExistence(timeout: 6))
+        XCTAssertEqual(app.buttons["event_sheet_back_to_event"].label, "Retour à l'événement")
     }
 
     func testEN9912_F08_openingASheetFromTheEventPageIsMeasured() {

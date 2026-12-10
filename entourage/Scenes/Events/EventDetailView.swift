@@ -14,6 +14,8 @@ struct EventDetailView: View {
     @ObservedObject var model: EventDetailViewModel
 
     private let coverHeight: CGFloat = 220
+    /// Vrai dès que la page a défilé : les boutons du haut reçoivent alors un fond de barre (ils ne recouvrent plus le texte).
+    @State private var isScrolled = false
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -25,14 +27,53 @@ struct EventDetailView: View {
                         cover
                         if model.event != nil { content }
                     }
-                    .background(EventPullToRefresh(onRefresh: model.actions.refresh))
+                    .background(EventPullToRefresh(onRefresh: model.actions.refresh, onScroll: { offset in
+                        let scrolled = offset > 8
+                        if scrolled != isScrolled { isScrolled = scrolled }
+                    }))
                 }
                 bottomBar
             }
             .ignoresSafeArea(edges: .top)
 
+            if model.loadFailed { loadErrorView }
+
             topButtons
         }
+    }
+
+    /// Écran d'erreur standard quand l'événement ne se charge pas : « Erreur serveur » et « Réessayer ».
+    private var loadErrorView: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "exclamationmark.triangle")
+                .font(.system(size: 36, weight: .medium))
+                .foregroundColor(EventDetailStyle.orange)
+                .accessibilityHidden(true)
+            Text("event_detail_error_title".localized)
+                .font(EventDetailStyle.quicksandBold(20))
+                .foregroundColor(EventDetailStyle.ink)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("event_detail_error_title")
+            Text("event_detail_error_text".localized)
+                .font(EventDetailStyle.nunito(15))
+                .foregroundColor(EventDetailStyle.muted)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            Button(action: model.actions.refresh) {
+                Text("event_detail_error_retry".localized)
+                    .font(EventDetailStyle.quicksandBold(14))
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 32)
+                    .frame(height: 48)
+                    .background(Capsule().fill(EventDetailStyle.orange))
+            }
+            .buttonStyle(PlainButtonStyle())
+            .padding(.top, 8)
+            .accessibilityIdentifier("event_detail_error_retry")
+        }
+        .padding(.horizontal, 32)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.white.ignoresSafeArea())
     }
 
     // MARK: En-tête
@@ -86,6 +127,21 @@ struct EventDetailView: View {
         }
         .padding(.horizontal, 20)
         .padding(.top, 16)
+        .padding(.bottom, 8)
+        .background(
+            Color.white
+                .shadow(color: Color.black.opacity(0.08), radius: 4, x: 0, y: 2)
+                .ignoresSafeArea(edges: .top)
+                .opacity(isScrolled ? 1 : 0)
+        )
+        .animation(.easeInOut(duration: 0.15), value: isScrolled)
+        .overlay(
+            // Repère pour les tests : « scrolled » dès que le fond de barre est affiché.
+            Color.clear.frame(width: 1, height: 1)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(isScrolled ? "scrolled" : "top"))
+                .accessibilityIdentifier("event_detail_top_bar_state"),
+            alignment: .bottomTrailing)
     }
 
     private func roundButton(symbol: String, label: String, identifier: String, action: @escaping () -> Void) -> some View {
@@ -119,7 +175,7 @@ struct EventDetailView: View {
             infoList(blocks: blocks)
                 .padding(.top, 16)
 
-            if model.registrationStatus != .hidden {
+            if model.registrationStatus != .hidden && model.showsRegistrationBanner {
                 EventRegistrationStatusView(status: model.registrationStatus,
                                             onUnregister: model.actions.unregister,
                                             onDismissToast: model.actions.dismissToast)
@@ -226,7 +282,7 @@ struct EventDetailView: View {
 
     private func organizerRow(_ organizer: String, blocks: EventDetailBlocks) -> some View {
         HStack(spacing: 12) {
-            icon("person")
+            organizerAvatar
             VStack(alignment: .leading, spacing: 0) {
                 Text(organizer).font(EventDetailStyle.nunito(15)).foregroundColor(EventDetailStyle.ink)
                 if let association = model.associationLine {
@@ -250,6 +306,25 @@ struct EventDetailView: View {
                 .accessibilityLabel(Text(String(format: "event_detail_write_a11y".localized, model.event?.author?.displayName ?? "")))
                 .accessibilityIdentifier("event_detail_write")
             }
+        }
+    }
+
+    /// Photo de l'organisateur ; sans photo, pastille avec ses initiales (Q7).
+    @ViewBuilder
+    private var organizerAvatar: some View {
+        if let url = model.organizerAvatarURL, !url.isEmpty {
+            ProfileImageView(urlString: url, size: CGSize(width: 28, height: 28))
+                .frame(width: 28, height: 28)
+                .accessibilityHidden(true)
+        } else if !model.organizerInitials.isEmpty {
+            Text(model.organizerInitials)
+                .font(EventDetailStyle.quicksandBold(11))
+                .foregroundColor(Color(eventHex: "#C2410C"))
+                .frame(width: 28, height: 28)
+                .background(Circle().fill(Color(eventHex: "#FFEADC")))
+                .accessibilityHidden(true)
+        } else {
+            icon("person")
         }
     }
 
@@ -482,7 +557,7 @@ struct EventDetailView: View {
     private var bottomBar: some View {
         let button = model.primaryButton
         return VStack(spacing: 0) {
-            if model.event != nil {
+            if model.event != nil && model.showsPrimaryButton {
                 Button(action: model.actions.primaryAction) {
                     Text(button.title)
                         .font(EventDetailStyle.quicksandBold(14))

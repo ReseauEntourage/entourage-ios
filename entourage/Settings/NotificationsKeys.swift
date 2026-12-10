@@ -50,6 +50,8 @@ let kNotificationMessagesUpdateSmallTalkFilter = "MessagesUpdateSmallTalkFilter"
 
 let kNotificationHomeUpdate = "HomeUpdate"
 let kNotificationAPIError = "APIHTTPError"
+/// Postée quand la personne touche « Réessayer » sur la feuille d'erreur API : l'écran visible relance son chargement.
+let kNotificationAPIErrorRetry = "APIHTTPErrorRetry"
 
 let kNotificationBadgeCta = "BadgeCta"
 let kNotificationBadgeCtaKey = "badgeKey"

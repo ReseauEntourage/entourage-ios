@@ -38,8 +38,10 @@ struct EventDetailBlocks: Equatable {
     var showsWriteToOrganizer = false
     /// Encart « Avant l'événement » (change add-participant-before-you-come).
     var showsBeforeTheEvent = false
-    /// Bloc « Bon à savoir » (fiches du participant).
+    /// Bloc « Bon à savoir » (fiches du participant) : masqué une fois l'événement passé.
     var showsGoodToKnow = false
+    /// « Se désinscrire » (bandeau) et « Quitter l'événement » (bouton du bas) : masqués une fois l'événement passé.
+    var allowsLeaving = false
 }
 
 enum EventDetailVisibility {
@@ -53,19 +55,23 @@ enum EventDetailVisibility {
                        eventEnd: Date?,
                        now: Date = Date(),
                        calendar: Calendar = .current) -> EventDetailBlocks {
+        // Décision du PM : une fois l'événement passé, plus de « Bon à savoir », d'« Avant l'événement », de
+        // « Se désinscrire », de « Quitter l'événement » ni de « Contacter l'organisateur » ; « Écrire » reste.
+        let isBefore = isBeforeEndOfEventDay(eventEnd: eventEnd, now: now, calendar: calendar)
         switch role {
         case .visitor:
             return EventDetailBlocks(showsWelcomeGuarantee: true,
-                                     showsContactOrganizer: true,
+                                     showsContactOrganizer: isBefore,
                                      showsWriteToOrganizer: true,
                                      showsBeforeTheEvent: false,
-                                     showsGoodToKnow: true)
+                                     showsGoodToKnow: isBefore)
         case .participant:
             return EventDetailBlocks(showsWelcomeGuarantee: false,
                                      showsContactOrganizer: false,
                                      showsWriteToOrganizer: true,
-                                     showsBeforeTheEvent: isBeforeEndOfEventDay(eventEnd: eventEnd, now: now, calendar: calendar),
-                                     showsGoodToKnow: true)
+                                     showsBeforeTheEvent: isBefore,
+                                     showsGoodToKnow: isBefore,
+                                     allowsLeaving: isBefore)
         case .organizer:
             // Aucun des blocs du participant : la page de l'organisateur reste celle d'aujourd'hui.
             return EventDetailBlocks()
