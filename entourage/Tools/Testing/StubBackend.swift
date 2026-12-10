@@ -50,6 +50,10 @@ final class StubBackend {
     /// Événements renvoyés par `GET outings` (liste découverte, écran de fin d'onboarding) : `UITEST_OUTINGS`.
     var outingsScenario: OutingsScenario = .none
 
+    /// Contenus pédagogiques de `GET resources` (`UITEST_PEDAGOS`) : nombre de contenus non lus, précédés d'un contenu déjà lu.
+    /// `nil` (défaut) : aucune ressource.
+    var pedagoUnreadCount: Int?
+
     /// Listes d'onglets (groupes, événements, entraide) : `none` (défaut, réponses vides) ou `many` (une page pleine
     /// puis une page courte), par `UITEST_LISTS`. Sert aux tests de pagination.
     var listsScenario: ListsScenario = .none
@@ -220,6 +224,16 @@ final class StubBackend {
             }
             lock.lock(); storedJourneyHidden = true; lock.unlock()
             return (200, Self.json(["onboarding_journey": onboardingJourneyJSON()]))
+
+        case ("GET", "resources"):
+            guard let unread = pedagoUnreadCount else { return (200, Self.json([String: Any]())) }
+            let read: [[String: Any]] = [["id": 100, "uuid_v2": "uitest-pedago-100", "name": "Contenu déjà lu", "category": "understand",
+                                          "watched": true, "duration": 2]]
+            let unreadItems: [[String: Any]] = (0..<unread).map { index in
+                ["id": 101 + index, "uuid_v2": "uitest-pedago-\(101 + index)", "name": "Contenu à découvrir \(index + 1)",
+                 "category": ["understand", "act", "inspire"][index % 3], "watched": false, "duration": 2 + index]
+            }
+            return (200, Self.json(["resources": read + unreadItems]))
 
         case ("GET", "resources/welcome"):
             let resource: [String: Any] = [

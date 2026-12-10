@@ -23,6 +23,8 @@ enum seeAllCellType {
 
 enum HomeV2DTO {
     case cellTitle(title: String, subtitle: String)
+    /// Titre de section avec un lien « Voir tout » à droite (EN-9940).
+    case cellTitleSeeAll(title: String, seeAllType: seeAllCellType)
     case cellAction(actions: [Action])
     case cellSeeAll(seeAllType: seeAllCellType)
     case cellEvent(events: [Event])
@@ -550,7 +552,7 @@ class HomeMainViewController: UIViewController, UIPopoverPresentationControllerD
         tableDTO.append(.cellDonation)
 
         if allPedagos.count > 0 {
-            tableDTO.append(.cellTitle(title: "home_v2_title_discover_contents".localized, subtitle: ""))
+            tableDTO.append(.cellTitleSeeAll(title: "home_v2_title_discover_contents".localized, seeAllType: .seeAllPedago))
             for pedago in allPedagos {
                 tableDTO.append(.cellPedago(pedago: pedago))
             }
@@ -655,6 +657,14 @@ extension HomeMainViewController: UITableViewDelegate, UITableViewDataSource {
             if let cell = ui_table_view.dequeueReusableCell(withIdentifier: "HomeV2CellTitle") as? HomeV2CellTitle {
                 cell.selectionStyle = .none
                 cell.configure(title: title, subtitle: subtitle)
+                return cell
+            }
+        case .cellTitleSeeAll(let title, let seeAllType):
+            if let cell = ui_table_view.dequeueReusableCell(withIdentifier: "HomeV2CellTitle") as? HomeV2CellTitle {
+                cell.selectionStyle = .none
+                cell.configure(title: title, subtitle: "", seeAllTitle: "home_v2_see_all".localized) { [weak self] in
+                    self?.openSeeAll(seeAllType)
+                }
                 return cell
             }
         case .cellAction(let actions):
@@ -923,30 +933,36 @@ extension HomeMainViewController: UITableViewDelegate, UITableViewDataSource {
         }
     }
 
+    /// Ouvre la liste complète d'une section (lien « Voir tout » de l'en-tête ou ligne « Voir tous… »).
+    func openSeeAll(_ seeAllType: seeAllCellType) {
+        switch seeAllType {
+        case .seeAllDemand:
+            if isContributionPreference {
+                AnalyticsLoggerManager.logEvent(name: Action_Home_Contrib_All)
+                DeepLinkManager.showContribListUniversalLink()
+            } else {
+                AnalyticsLoggerManager.logEvent(name: Action_Home_Demand_All)
+                DeepLinkManager.showDemandListUniversalLink()
+            }
+        case .seeAllEvent:
+            AnalyticsLoggerManager.logEvent(name: Action_Home_Event_All)
+            DeepLinkManager.showOutingListUniversalLink()
+        case .seeAllGroup:
+            AnalyticsLoggerManager.logEvent(name: Action_Home_Group_All)
+            DeepLinkManager.showNeiborhoodListUniversalLink()
+        case .seeAllPedago:
+            AnalyticsLoggerManager.logEvent(name: Action__Home__Pedago)
+            DeepLinkManager.showRessourceListUniversalLink()
+        }
+    }
+
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         switch tableDTO[indexPath.row] {
         case .cellTitle(_, _): return
         case .cellAction(_): return
+        case .cellTitleSeeAll(_, _): return
         case .cellSeeAll(let seeAllType):
-            switch seeAllType {
-            case .seeAllDemand:
-                if isContributionPreference {
-                    AnalyticsLoggerManager.logEvent(name: Action_Home_Contrib_All)
-                    DeepLinkManager.showContribListUniversalLink()
-                } else {
-                    AnalyticsLoggerManager.logEvent(name: Action_Home_Demand_All)
-                    DeepLinkManager.showDemandListUniversalLink()
-                }
-            case .seeAllEvent:
-                AnalyticsLoggerManager.logEvent(name: Action_Home_Event_All)
-                DeepLinkManager.showOutingListUniversalLink()
-            case .seeAllGroup:
-                AnalyticsLoggerManager.logEvent(name: Action_Home_Group_All)
-                DeepLinkManager.showNeiborhoodListUniversalLink()
-            case .seeAllPedago:
-                AnalyticsLoggerManager.logEvent(name: Action__Home__Pedago)
-                DeepLinkManager.showRessourceListUniversalLink()
-            }
+            openSeeAll(seeAllType)
         case .cellEvent(_): return
         case .cellGroup(_): return
         case .cellPedago(let pedago):
@@ -977,6 +993,7 @@ extension HomeMainViewController: UITableViewDelegate, UITableViewDataSource {
     func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
         switch tableDTO[indexPath.row] {
         case .cellTitle(_, _): return UITableView.automaticDimension
+        case .cellTitleSeeAll(_, _): return UITableView.automaticDimension
         case .cellAction(_): return 215
         case .cellSeeAll(_): return UITableView.automaticDimension
         case .cellEvent(_): return 240

@@ -28,6 +28,8 @@ enum UITestBootstrap {
     static let outingsEnvKey = "UITEST_OUTINGS"
     /// Listes des onglets (groupes, événements, entraide) : `none` (défaut) ou `many` (voir `ListsScenario`).
     static let listsEnvKey = "UITEST_LISTS"
+    /// Contenus pédagogiques de l'accueil : nombre de contenus non lus (un contenu déjà lu les précède). Absent : aucun.
+    static let pedagosEnvKey = "UITEST_PEDAGOS"
     /// Rôle de l'utilisateur sur l'événement 701 : `visitor` (défaut), `member` ou `organizer`.
     static let eventRoleEnvKey = "UITEST_EVENT_ROLE"
     /// Le message de bienvenue d'après l'inscription échoue (`1`).
@@ -93,6 +95,7 @@ enum UITestBootstrap {
         StubBackend.shared.nextStepScenario = usesSuggestionEngine
             ? (NextStepScenario(rawValue: env[suggestionsScenarioEnvKey] ?? "") ?? .full) : .none
         StubBackend.shared.outingsScenario = OutingsScenario(rawValue: env[outingsEnvKey] ?? "") ?? .none
+        StubBackend.shared.pedagoUnreadCount = Int(env[pedagosEnvKey] ?? "")
         StubBackend.shared.eventDetailRole = env[eventRoleEnvKey] ?? "visitor"
         StubBackend.shared.failsEventChatMessage = env[eventChatFailsEnvKey] == "1"
         StubBackend.shared.eventVariant = env[eventVariantEnvKey] ?? ""
