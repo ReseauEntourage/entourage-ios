@@ -24,6 +24,24 @@ enum EventSheetBlock: Equatable {
     case tips(title: String, items: [EventSheetTip])
     /// Encadré beige : titre avec cœur, puis texte.
     case highlight(title: String, text: String)
+    /// Questions-réponses repliables ; la première est dépliée à l'ouverture.
+    case faq([EventSheetFAQItem])
+    /// Encadré beige avec une bulle de discussion : titre puis texte (« Une autre question ? »).
+    case contactCard(title: String, text: String)
+    /// Encadré beige : titre puis questions qui ouvrent la fiche `sheetId` (« Questions fréquentes »).
+    case sheetLinks(title: String, questions: [String], sheetId: String)
+}
+
+struct EventSheetFAQItem: Equatable {
+    let question: String
+    let answer: String
+}
+
+/// Bouton secondaire au-dessus de « Retour à l'événement ».
+enum EventSheetFooterAction: Equatable {
+    case none
+    /// « Écrire à l'équipe Entourage » : conversation privée avec le contact Entourage de la personne.
+    case writeToTeam
 }
 
 struct EventSheetTip: Equatable {
@@ -35,9 +53,11 @@ struct EventSheetTip: Equatable {
 struct EventSheetContent: Equatable {
     let title: String
     let subtitle: String?
-    /// Trois symboles SF Symbols des disques de l'illustration (orange, jaune, bleu).
+    /// Trois symboles SF Symbols des disques de l'illustration (orange, jaune, bleu) ; vide : pas d'illustration
+    /// (la fiche « Questions fréquentes » de la maquette n'en a pas).
     let heroSymbols: [String]
     let blocks: [EventSheetBlock]
+    var footerAction: EventSheetFooterAction = .none
 }
 
 enum EventSheetContentCatalog {
@@ -48,6 +68,7 @@ enum EventSheetContentCatalog {
         case "how-it-works": return howItWorks
         case "safe-space": return safeSpace
         case "going-alone": return goingAlone
+        case "faq": return faq
         default: return nil
         }
     }
@@ -72,8 +93,6 @@ enum EventSheetContentCatalog {
         ]
     )
 
-    // La fin de la maquette (« Questions fréquentes » : C'est gratuit ? / Et si je ne parle pas bien français ?)
-    // renvoie à la fiche FAQ, dont les textes ne sont pas encore livrés : le bloc est ajouté avec elle.
     private static let howItWorks = EventSheetContent(
         title: "Comment ça se passe, un événement Entourage ?",
         subtitle: nil,
@@ -86,11 +105,14 @@ enum EventSheetContentCatalog {
             .section(symbol: "cup.and.saucer", title: "Ce qui se passe",
                      text: "Il y a toujours une activité (un jeu, un atelier, un repas), mais rien d'obligatoire. Vous pouvez participer, ou simplement discuter à côté."),
             .section(symbol: "heart", title: "Qui est là",
-                     text: "Des voisins, des habitués, des curieux, des personnes de tous horizons. C'est ce mélange qui rend ces moments uniques.")
+                     text: "Des voisins, des habitués, des curieux, des personnes de tous horizons. C'est ce mélange qui rend ces moments uniques."),
+            .sheetLinks(title: "Questions fréquentes",
+                        questions: ["C'est gratuit ?", "Et si je ne parle pas bien français ?"],
+                        sheetId: "faq")
         ]
     )
 
-    // Le bouton « Écrire à l'équipe Entourage » de la maquette n'est pas repris : aucune destination définie.
+    // Le bouton « Écrire à l'équipe Entourage » ouvre une conversation privée avec le contact Entourage (décision du PM).
     private static let safeSpace = EventSheetContent(
         title: "Un espace bienveillant et sécurisé",
         subtitle: "Les événements Entourage sont des espaces de rencontre fondés sur le respect mutuel. Tout le monde y est accueilli avec bienveillance, quelle que soit sa situation, son origine, sa façon de parler ou de se présenter.",
@@ -102,7 +124,8 @@ enum EventSheetContentCatalog {
                      text: "Si vous ne vous sentez pas bien, vous êtes libre de partir. Sans vous justifier, sans prévenir. Votre confort passe avant tout."),
             .section(symbol: "questionmark.circle", title: "L'équipe Entourage est joignable",
                      text: "Pour signaler quelque chose après l'événement, ou si vous avez besoin d'un soutien, contactez l'équipe Entourage depuis l'application. Vos retours nous aident à garder ces espaces des lieux où tout le monde se sent bien.")
-        ]
+        ],
+        footerAction: .writeToTeam
     )
 
     private static let goingAlone = EventSheetContent(
@@ -121,6 +144,34 @@ enum EventSheetContentCatalog {
             .section(symbol: "person.2", title: "Si vous voulez venir accompagné·e",
                      text: "Des proches, des voisins, des collègues à qui ça pourrait plaire ? Proposez-leur. Venir à deux ou en petit groupe, c'est aussi une belle façon de partager quelque chose de différent."),
             .highlight(title: "Il y a de la place pour tout le monde", text: "Dans tous les cas, l'événement est ouvert.")
+        ]
+    )
+
+    // Textes fournis par le PM (10 décembre 2026), en vouvoiement. Le dernier titre de la maquette
+    // (« Je ne suis pas à l'aise avec l'application ») est remplacé par le texte fourni.
+    private static let faq = EventSheetContent(
+        title: "Vos questions avant l'événement",
+        subtitle: nil,
+        heroSymbols: [],
+        blocks: [
+            .faq([
+                EventSheetFAQItem(question: "C'est gratuit ?",
+                                  answer: "Oui, les événements Entourage sont gratuits."),
+                EventSheetFAQItem(question: "Est-ce qu'il faut apporter quelque chose ?",
+                                  answer: "Ce n'est pas obligatoire. Si l'organisateur a prévu quelque chose de particulier, il le précisera dans la description de l'événement. En cas de doute, vous pouvez lui poser la question directement depuis l'application."),
+                EventSheetFAQItem(question: "Est-ce qu'il y a à manger ou à boire ?",
+                                  answer: "Ça dépend des événements. Certains sont autour d'un repas partagé, d'autres autour d'un café ou d'une activité. Consultez la description de l'événement pour le savoir."),
+                EventSheetFAQItem(question: "Et si je ne parle pas bien français ?",
+                                  answer: "Vous êtes le bienvenu·e. Les échanges se font naturellement, sans pression. On trouve toujours un moyen de se comprendre."),
+                EventSheetFAQItem(question: "Est-ce que je peux venir avec mes enfants ?",
+                                  answer: "Cela dépend de l'événement. Vérifiez la description ou posez la question à l'organisateur ou l'organisatrice depuis l'application."),
+                EventSheetFAQItem(question: "Et si j'ai un empêchement de dernière minute ?",
+                                  answer: "Pas de souci. Pensez simplement à annuler votre inscription depuis l'application pour que l'organisateur puisse s'organiser."),
+                EventSheetFAQItem(question: "Je n'ai pas de smartphone ou je ne suis pas très à l'aise avec l'application.",
+                                  answer: "Vous pouvez contacter l'équipe Entourage, elle est là pour vous aider.")
+            ]),
+            .contactCard(title: "Une autre question ?",
+                         text: "Posez-la à l'organisateur depuis la page de l'événement, ou écrivez à l'équipe Entourage.")
         ]
     )
 }

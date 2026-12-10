@@ -64,6 +64,11 @@ final class StubBackend {
     var failsEventJoin = false
     /// Fausse erreur serveur sur `POST conversations` (« Écrire » à l'organisateur) : `UITEST_CONVERSATION_FAILS=1`.
     var failsConversationCreate = false
+    /// Avec un contact Entourage (« modérateur ») dans `home/summary` (`UITEST_MODERATOR=1`) ; sans lui, « Écrire à
+    /// l'équipe Entourage » est masqué. Absent par défaut : l'accueil des autres scénarios reste inchangé.
+    var hasModerator = false
+    /// Identifiant du contact Entourage (« modérateur ») renvoyé par `home/summary`.
+    static let moderatorId = 3
 
     /// Scénario du moteur « Votre prochain pas » (`UITEST_SUGGESTIONS`, voir `NextStepScenario`).
     /// Sans scénario (`none`, défaut), le moteur ne propose rien.
@@ -133,6 +138,10 @@ final class StubBackend {
             "events": events
         ]
         var summary = user
+        lock.lock(); let withModerator = hasModerator; lock.unlock()
+        if withModerator {
+            summary["moderator"] = ["id": Self.moderatorId, "display_name": "Sophie E."]
+        }
         if emitsOnboardingJourney { summary["onboarding_journey"] = onboardingJourneyJSON() }
         return Self.json(["user": summary])
     }

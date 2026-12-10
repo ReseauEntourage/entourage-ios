@@ -706,7 +706,7 @@ struct DeepLinkManager {
     /// Fiche « Bon à savoir » : `…/app/event-sheets/<identifiant>` ; un identifiant inconnu est ignoré.
     static func showEventSheet(id: String) {
         DispatchQueue.main.async {
-            EventSheetPresenter.present(sheetId: id, from: AppState.getTopViewController())
+            EventSheetPresenter.present(sheetId: id, from: AppState.getTopViewController(), origin: .link)
         }
     }
 

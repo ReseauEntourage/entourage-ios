@@ -36,6 +36,8 @@ enum UITestBootstrap {
     static let eventVariantEnvKey = "UITEST_EVENT_VARIANT"
     static let eventJoinFailsEnvKey = "UITEST_EVENT_JOIN_FAILS"
     static let conversationFailsEnvKey = "UITEST_CONVERSATION_FAILS"
+    /// Contact Entourage dans le résumé d'accueil (`1`) ; absent par défaut.
+    static let moderatorEnvKey = "UITEST_MODERATOR"
     /// Prénom et genre (`female` / `male`) du faux utilisateur ; sans prénom, le gabarit « sans prénom » s'applique.
     static let userFirstNameEnvKey = "UITEST_USER_FIRSTNAME"
     static let userGenderEnvKey = "UITEST_USER_GENDER"
@@ -96,6 +98,7 @@ enum UITestBootstrap {
         StubBackend.shared.eventVariant = env[eventVariantEnvKey] ?? ""
         StubBackend.shared.failsEventJoin = env[eventJoinFailsEnvKey] == "1"
         StubBackend.shared.failsConversationCreate = env[conversationFailsEnvKey] == "1"
+        StubBackend.shared.hasModerator = env[moderatorEnvKey] == "1"
         // Les événements de suivi vont au journal des requêtes (`ANALYTICS <nom>`) au lieu de Firebase.
         AnalyticsLoggerManager.eventSink = { name, _ in StubBackend.shared.recordAnalytics(name: name) }
         StubBackend.shared.listsScenario = ListsScenario(rawValue: env[listsEnvKey] ?? "") ?? .none
