@@ -291,14 +291,15 @@ final class EN9906EventPageUITests: EventJourneyUITestCase {
         screenshot("Bon à savoir")
     }
 
-    /// Le ticket donne les textes des trois engagements ; la maquette (et l'app) en ont d'autres, plus courts.
-    func testEN9906_X1_guaranteeWordingMatchesTheTicket() {
+    /// Décision du PM (10 décembre) : les libellés de la maquette font foi pour les trois engagements.
+    func testEN9906_X1_guaranteeWordingMatchesTheMockup() {
         openEvent(role: "visitor")
         scrollTo(element("event_detail_first_time_link"))
         screenshot("Textes des engagements", settle: 0.5)
-        XCTAssertFalse(labels(containing: "personne ne se sente seul").isEmpty, "Ticket : « L'organisateur est là pour que personne ne se sente seul »")
-        XCTAssertFalse(labels(containing: "avec ses différences").isEmpty, "Ticket : « Tout le monde est bienvenu, avec ses différences »")
-        XCTAssertFalse(labels(containing: "Aucun frais").isEmpty, "Ticket : « Aucun frais, aucune inscription payante »")
+        XCTAssertFalse(labels(containing: "Aucune inscription payante").isEmpty, "Maquette : « Gratuit · Aucune inscription payante »")
+        XCTAssertFalse(labels(containing: "Tout le monde est bienvenu").isEmpty, "Maquette : « Inclusif · Tout le monde est bienvenu »")
+        XCTAssertFalse(labels(containing: "Moment de partage et d'échanges dans la bonne humeur").isEmpty,
+                       "Maquette : « Rencontres conviviales · Moment de partage et d'échanges dans la bonne humeur »")
     }
 
     func testEN9906_N2a_writeButtonOpensThePrivateConversation() {
