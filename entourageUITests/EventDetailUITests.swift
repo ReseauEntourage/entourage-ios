@@ -76,8 +76,8 @@ final class EventDetailUITests: UITestCase {
     /// Inscription : modale des places limitées, puis écran de confirmation (S02-Inscription).
     private func joinAndWaitForConfirmation() {
         app.buttons["event_detail_primary_button"].tap()
-        // L'événement a des places limitées : la modale « Réservez votre place » passe d'abord (EN-9376).
-        let request = app.buttons["Demander ma place"].firstMatch
+        // L'événement a des places limitées : la modale « Places limitées » passe d'abord (EN-9376, décision du 10 décembre).
+        let request = app.buttons["Je m'inscris"].firstMatch
         XCTAssertTrue(request.waitForExistence(timeout: 10), "Modale des places limitées")
         screenshot("Modale des places limitées", settle: 0.5)
         request.tap()
