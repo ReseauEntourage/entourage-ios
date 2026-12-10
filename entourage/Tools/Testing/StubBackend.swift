@@ -50,6 +50,17 @@ final class StubBackend {
     /// Événements renvoyés par `GET outings` (liste découverte, écran de fin d'onboarding) : `UITEST_OUTINGS`.
     var outingsScenario: OutingsScenario = .none
 
+    /// Section « Événements à venir » de la home (EN-9939). Chaque liste est un tableau JSON d'événements (forme de `GET outings`),
+    /// `nil` quand la variable n'est pas définie :
+    /// - `UITEST_REGISTERED_EVENTS` : réponse de `GET users/me/outings` (inscriptions), page 1 seulement ;
+    /// - `UITEST_NEARBY_EVENTS` : réponse de `GET outings` (appel de l'onglet Événements), page 1 seulement ;
+    /// - `UITEST_NEARBY_FAILS=1` : `GET outings` répond une erreur serveur ;
+    /// - `UITEST_GUIDE=1` : `GET resources` contient la fiche « Organiser un événement » (id 32), déjà lue.
+    var registeredOutings: [[String: Any]]?
+    var nearbyOutings: [[String: Any]]?
+    var failsNearbyOutings = false
+    var includesCreateEventGuide = false
+
     /// Contenus pédagogiques de `GET resources` (`UITEST_PEDAGOS`) : nombre de contenus non lus, précédés d'un contenu déjà lu.
     /// `nil` (défaut) : aucune ressource.
     var pedagoUnreadCount: Int?
@@ -97,6 +108,10 @@ final class StubBackend {
         ignoredNextStepIds = []
         outingsScenario = .none
         listsScenario = .none
+        registeredOutings = nil
+        nearbyOutings = nil
+        failsNearbyOutings = false
+        includesCreateEventGuide = false
         if let url = requestLogURL {
             try? Data().write(to: url)
         }
@@ -226,14 +241,23 @@ final class StubBackend {
             return (200, Self.json(["onboarding_journey": onboardingJourneyJSON()]))
 
         case ("GET", "resources"):
-            guard let unread = pedagoUnreadCount else { return (200, Self.json([String: Any]())) }
+            let guide: [[String: Any]] = includesCreateEventGuide
+                ? [["id": 32, "uuid_v2": "uitest-pedago-32", "name": "Organiser un événement", "category": "act", "watched": true,
+                    "duration": 3, "body_html": "<p>Guide pour organiser un événement.</p>"]] : []
+            guard let unread = pedagoUnreadCount else {
+                return (200, guide.isEmpty ? Self.json([String: Any]()) : Self.json(["resources": guide]))
+            }
             let read: [[String: Any]] = [["id": 100, "uuid_v2": "uitest-pedago-100", "name": "Contenu déjà lu", "category": "understand",
                                           "watched": true, "duration": 2]]
             let unreadItems: [[String: Any]] = (0..<unread).map { index in
                 ["id": 101 + index, "uuid_v2": "uitest-pedago-\(101 + index)", "name": "Contenu à découvrir \(index + 1)",
                  "category": ["understand", "act", "inspire"][index % 3], "watched": false, "duration": 2 + index]
             }
-            return (200, Self.json(["resources": read + unreadItems]))
+            return (200, Self.json(["resources": read + unreadItems + guide]))
+
+        case ("GET", "users/me/outings") where registeredOutings != nil:
+            let page = Self.queryInt("page", in: request) ?? 1
+            return (200, Self.json(["outings": page == 1 ? (registeredOutings ?? []) : []]))
 
         case ("GET", "resources/welcome"):
             let resource: [String: Any] = [
@@ -253,6 +277,12 @@ final class StubBackend {
             return (200, Self.json(["outings": [Any]()]))
 
         case ("GET", "outings"):
+            if failsNearbyOutings {
+                return (500, Self.json(["error": ["code": "SERVER_ERROR", "message": "stub failure"]]))
+            }
+            if let nearby = nearbyOutings {
+                return (200, Self.json(["outings": (Self.queryInt("page", in: request) ?? 1) == 1 ? nearby : []]))
+            }
             return (200, Self.json(["outings": outings(for: request)]))
 
         case ("POST", "outings/\(Self.otherOutingId)/chat_messages"):
@@ -536,6 +566,11 @@ final class StubBackend {
             ["id": id, "uuid": "uitest-outing-\(id)", "uuid_v2": "uitest-outing-\(id)", "status": "open",
              "title": "Événement \(id)", "online": false, "metadata": ["starts_at": "2026-12-08T10:00:00.000+0000"]]
         }
+    }
+
+    private static func queryInt(_ name: String, in request: URLRequest) -> Int? {
+        request.url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false) }?.queryItems?
+            .first { $0.name == name }?.value.flatMap(Int.init)
     }
 
     private static func queryWithoutToken(of url: URL?) -> String {

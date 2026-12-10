@@ -30,6 +30,11 @@ enum UITestBootstrap {
     static let listsEnvKey = "UITEST_LISTS"
     /// Contenus pédagogiques de l'accueil : nombre de contenus non lus (un contenu déjà lu les précède). Absent : aucun.
     static let pedagosEnvKey = "UITEST_PEDAGOS"
+    /// Section « Événements à venir » de la home : voir `StubBackend.registeredOutings`.
+    static let registeredEventsEnvKey = "UITEST_REGISTERED_EVENTS"
+    static let nearbyEventsEnvKey = "UITEST_NEARBY_EVENTS"
+    static let nearbyFailsEnvKey = "UITEST_NEARBY_FAILS"
+    static let guideEnvKey = "UITEST_GUIDE"
     /// Rôle de l'utilisateur sur l'événement 701 : `visitor` (défaut), `member` ou `organizer`.
     static let eventRoleEnvKey = "UITEST_EVENT_ROLE"
     /// Le message de bienvenue d'après l'inscription échoue (`1`).
@@ -96,6 +101,13 @@ enum UITestBootstrap {
             ? (NextStepScenario(rawValue: env[suggestionsScenarioEnvKey] ?? "") ?? .full) : .none
         StubBackend.shared.outingsScenario = OutingsScenario(rawValue: env[outingsEnvKey] ?? "") ?? .none
         StubBackend.shared.pedagoUnreadCount = Int(env[pedagosEnvKey] ?? "")
+        func jsonList(_ key: String) -> [[String: Any]]? {
+            env[key].flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [[String: Any]] }
+        }
+        StubBackend.shared.registeredOutings = jsonList(registeredEventsEnvKey)
+        StubBackend.shared.nearbyOutings = jsonList(nearbyEventsEnvKey)
+        StubBackend.shared.failsNearbyOutings = env[nearbyFailsEnvKey] == "1"
+        StubBackend.shared.includesCreateEventGuide = env[guideEnvKey] == "1"
         StubBackend.shared.eventDetailRole = env[eventRoleEnvKey] ?? "visitor"
         StubBackend.shared.failsEventChatMessage = env[eventChatFailsEnvKey] == "1"
         StubBackend.shared.eventVariant = env[eventVariantEnvKey] ?? ""

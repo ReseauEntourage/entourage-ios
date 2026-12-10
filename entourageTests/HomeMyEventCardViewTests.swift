@@ -1,7 +1,7 @@
 import XCTest
 @testable import entourage
 
-/// Mise en page de la carte « Mes événements » de l'accueil : le badge « Inscrit » doit garder sa taille naturelle.
+/// Mise en page de la carte « Événements à venir » de l'accueil : le badge « Inscrit » doit garder sa taille naturelle.
 /// Régression : avec une carte plus haute que ses textes (titre court, pas de lieu), le badge était étiré sur toute
 /// la hauteur de la carte.
 final class HomeMyEventCardViewTests: XCTestCase {
@@ -21,7 +21,7 @@ final class HomeMyEventCardViewTests: XCTestCase {
 
     /// Place la carte dans une fenêtre, la laisse se mettre en page, et renvoie la carte et son badge.
     private func layout(_ event: Event) throws -> (card: UIView, badge: UIView) {
-        let card = HomeMyEventCardView(event: event)
+        let card = HomeMyEventCardView(item: HomeUpcomingEventItem(event: event, isRegistered: true))
         card.translatesAutoresizingMaskIntoConstraints = false
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 600))
         let host = UIViewController()
@@ -59,7 +59,7 @@ final class HomeMyEventCardViewTests: XCTestCase {
     /// Une photo chargée a une hauteur naturelle (ici 600 pt) : elle ne doit pas décider de la hauteur de la carte.
     /// C'est ce qui rendait la carte très haute, avec un badge étiré dans l'espace en trop.
     func testATallPhotoDoesNotStretchTheCardNorTheBadge() throws {
-        let card = HomeMyEventCardView(event: try makeEvent(title: "Test event récurrent"))
+        let card = HomeMyEventCardView(item: HomeUpcomingEventItem(event: try makeEvent(title: "Test event récurrent"), isRegistered: true))
         let image = try XCTUnwrap(firstImageView(in: card), "Photo introuvable")
         image.contentMode = .scaleAspectFill
         image.image = UIGraphicsImageRenderer(size: CGSize(width: 180, height: 600)).image { context in
@@ -89,5 +89,19 @@ final class HomeMyEventCardViewTests: XCTestCase {
 
         XCTAssertLessThanOrEqual(badge.bounds.height, 40, "Le badge ne doit pas être étiré en hauteur (\(badge.bounds.height) pt)")
         XCTAssertLessThanOrEqual(badge.bounds.width, 120, "Le badge ne doit pas être étiré en largeur (\(badge.bounds.width) pt)")
+    }
+
+    /// Un événement sans inscription n'a pas de badge « Inscrit » : la ligne du badge est masquée.
+    func testNoBadgeForAnEventTheMemberIsNotRegisteredTo() throws {
+        let card = HomeMyEventCardView(item: HomeUpcomingEventItem(event: try makeEvent(title: "Café"), isRegistered: false))
+        let badge = try XCTUnwrap(findView(withIdentifier: "home_my_event_badge", in: card))
+        XCTAssertTrue(badge.superview?.isHidden == true, "La ligne du badge doit être masquée")
+        XCTAssertFalse(card.accessibilityLabel?.contains("home_my_events_badge_a11y".localized) ?? false)
+    }
+
+    func testCardWidthAndAccessibilityForARegisteredEvent() throws {
+        let (card, _) = try layout(try makeEvent(title: "Café"))
+        XCTAssertEqual(card.bounds.width, 290, accuracy: 0.5)
+        XCTAssertTrue(card.accessibilityLabel?.hasPrefix("home_my_events_badge_a11y".localized) ?? false, "VoiceOver annonce l'inscription")
     }
 }

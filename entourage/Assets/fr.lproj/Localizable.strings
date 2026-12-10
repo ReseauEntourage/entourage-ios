@@ -2557,14 +2557,13 @@ Choisissez un sujet pour démarrer.";
 "event_unregister_error" = "Une erreur est survenue, votre inscription n'a pas été annulée.";
 
 /* Home: "Mes événements" block (EN-9899) */
-"home_my_events_title" = "Mes événements";
+"home_my_events_title" = "Événements à venir";
 "home_my_events_badge" = "Inscrit";
 "home_my_events_badge_a11y" = "Inscrit";
 "home_my_events_online" = "En visio";
 "home_my_events_empty_tagline" = "Rencontrez vos voisins";
-"home_my_events_empty_subtitle" = "Des rencontres près de chez vous pour vivre des moments de convivialité.";
-"home_my_events_see_all" = "Tout voir";
-"home_my_events_cta_discover" = "Voir les événements";
+"home_my_events_empty_subtitle" = "Il n'y a pas d'événements pour le moment.\nVous pouvez en proposer un et inviter vos voisins.";
+"home_my_events_cta_guide" = "Lire le guide pour organiser un événement";
 "home_my_events_cta_propose" = "Proposer un événement";
 "event_detail_quit_button" = "Quitter l'événement";
 "event_detail_share_a11y" = "Partager l'événement";

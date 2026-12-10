@@ -38,7 +38,7 @@ enum HomeV2DTO {
     case cellDonation
     case cellSuggestionHero(card: SuggestionCard?)
     case cellSuggestionExplorer(accesses: [ExplorerAccess]?)
-    case cellMyEvents(events: [Event])
+    case cellUpcomingEvents(items: [HomeUpcomingEventItem])
 }
 
 class HomeMainViewController: UIViewController, UIPopoverPresentationControllerDelegate {
@@ -64,9 +64,11 @@ class HomeMainViewController: UIViewController, UIPopoverPresentationControllerD
     var initialPedagos = [PedagogicResource]()
     let suggestionCoordinator = SuggestionCoordinator()
     var suggestionInsertIndex: Int?
-    /// Événements à venir auxquels le membre est inscrit (bloc « Mes événements », EN-9899). `nil` tant que le chargement
-    /// n'a pas abouti : le bloc, titre compris, n'est alors pas affiché.
-    var myEvents: [Event]?
+    /// Section « Événements à venir » (EN-9939) : événements où le membre est inscrit (`users/me/outings`) et événements
+    /// proches (appel de l'onglet Événements). Chaque liste reste `nil` tant que son appel n'a pas abouti ; un appel en
+    /// échec garde la dernière liste connue. Tant que rien n'est affichable, la section, titre compris, n'est pas affichée.
+    var registeredEvents: [Event]?
+    var nearbyEvents: [Event]?
     
     var currentFilter = EventActionLocationFilters()
     var currentLocationFilter = EventActionLocationFilters()
@@ -538,7 +540,7 @@ class HomeMainViewController: UIViewController, UIPopoverPresentationControllerD
 
         suggestionInsertIndex = tableDTO.count
         tableDTO.append(contentsOf: suggestionRows())
-        tableDTO.append(contentsOf: myEventsRows())
+        tableDTO.append(contentsOf: upcomingEventsRows())
 
         // Le parcours de bienvenue (carrousel) ne remplace plus la suggestion : elle est juste en dessous (EN-9938),
         // puis la partie basse (outils, contenus).
@@ -591,30 +593,32 @@ class HomeMainViewController: UIViewController, UIPopoverPresentationControllerD
         ui_table_view.reloadData()
     }
 
-    // MARK: - Mes événements (EN-9899)
+    // MARK: - Événements à venir (EN-9899, EN-9939)
 
-    func myEventsRows() -> [HomeV2DTO] {
-        guard let myEvents = myEvents else { return [] }
-        return [.cellMyEvents(events: myEvents)]
+    /// Une seule section, juste après les zones de suggestion (donc en tête de l'accueil, après le carrousel du parcours,
+    /// quand il n'y a pas de suggestion) et avant les outils solidaires.
+    func upcomingEventsRows() -> [HomeV2DTO] {
+        guard let items = HomeUpcomingEvents.items(registered: registeredEvents, nearby: nearbyEvents) else { return [] }
+        return [.cellUpcomingEvents(items: items)]
     }
 
-    /// Met à jour le seul bloc « Mes événements », sans reconstruire toute la home : il se place juste avant les outils solidaires,
-    /// donc sous les zones « Votre prochain pas » et « Pour vous aujourd'hui ».
-    func reloadMyEventsRow() {
-        tableDTO.removeAll(where: { if case .cellMyEvents = $0 { return true } else { return false } })
-        // Résumé de la home pas encore reçu : `configureDTO` ajoutera le bloc.
+    /// Met à jour la seule section « Événements à venir », sans reconstruire toute la home : elle se place juste avant les
+    /// outils solidaires, donc sous les zones de suggestion.
+    func reloadUpcomingEventsRow() {
+        tableDTO.removeAll(where: { if case .cellUpcomingEvents = $0 { return true } else { return false } })
+        // Résumé de la home pas encore reçu : `configureDTO` ajoutera la section.
         guard let toolsIndex = tableDTO.firstIndex(where: { if case .cellSolidarityTools = $0 { return true } else { return false } }) else {
             ui_table_view.reloadData()
             return
         }
-        tableDTO.insert(contentsOf: myEventsRows(), at: toolsIndex)
+        tableDTO.insert(contentsOf: upcomingEventsRows(), at: toolsIndex)
         ui_table_view.reloadData()
     }
 
     func initHome() {
         self.ui_label_subtitle.text = "home_v2_title".localized
         self.getNotif()
-        self.loadMyEvents()
+        self.loadUpcomingEvents()
     }
     
     func updateTopView() {
@@ -742,15 +746,16 @@ extension HomeMainViewController: UITableViewDelegate, UITableViewDataSource {
                 if let accesses = accesses { suggestionCoordinator.explorerDidDisplay(accesses) }
                 return cell
             }
-        case .cellMyEvents(let events):
+        case .cellUpcomingEvents(let items):
             if let cell = tableView.dequeueReusableCell(withIdentifier: HomeMyEventsCell.identifier) as? HomeMyEventsCell {
-                cell.configure(events: events)
+                cell.configure(items: items)
                 cell.onEventTapped = { [weak self] event in
                     AnalyticsLoggerManager.logEvent(name: Action_Home_Event_Detail)
                     self?.showEvent(eventId: event.uid)
                 }
                 cell.onSeeEventsTapped = { DeepLinkManager.showOutingListUniversalLink() }
                 cell.onProposeEventTapped = { [weak self] in self?.showCreateEvent() }
+                cell.onReadGuideTapped = { [weak self] in self?.showCreateEventGuide() }
                 return cell
             }
         case .cellWelcomeJourney(let viewModel):
@@ -975,7 +980,7 @@ extension HomeMainViewController: UITableViewDelegate, UITableViewDataSource {
         case .cellDonation: return
         case .cellSuggestionHero(_): return
         case .cellSuggestionExplorer(_): return
-        case .cellMyEvents(_): return
+        case .cellUpcomingEvents(_): return
         case .cellWelcomeJourney(_): return
         }
     }
@@ -996,7 +1001,7 @@ extension HomeMainViewController: UITableViewDelegate, UITableViewDataSource {
         case .cellDonation: return UITableView.automaticDimension
         case .cellSuggestionHero(_): return UITableView.automaticDimension
         case .cellSuggestionExplorer(_): return UITableView.automaticDimension
-        case .cellMyEvents(_): return UITableView.automaticDimension
+        case .cellUpcomingEvents(_): return UITableView.automaticDimension
         case .cellWelcomeJourney(_): return UITableView.automaticDimension
         }
     }
@@ -1118,30 +1123,42 @@ extension HomeMainViewController {
         }
     }
     
-    /// Événements à venir auxquels le membre est inscrit (`GET users/me/outings`, déjà limité aux inscriptions acceptées).
-    /// Appel séparé du résumé de la home, qui ne contient pas ces événements. Toutes les pages sont lues (aucune limite).
-    func loadMyEvents(page: Int = 1, accumulated: [Event] = []) {
-        let per = 50
-        EventService.getAllEventsForUser(currentPage: page, per: per) { [weak self] events, error in
-            guard let self = self else { return }
-            guard let events = events, error == nil else {
-                // Échec : on garde ce qui était affiché, et rien du tout au premier chargement (pas de titre orphelin).
-                return
-            }
-            let all = accumulated + events
-            if events.count >= per {
-                self.loadMyEvents(page: page + 1, accumulated: all)
-                return
-            }
-            // Le serveur garde aussi les événements du jour déjà terminés : seuls ceux à venir ou en cours sont affichés.
-            let now = Date()
-            self.myEvents = all.filter { event in
-                guard !event.isCanceled() else { return false }
-                let dates = event.getStartEndDate()
-                guard let end = dates.endDate ?? dates.startDate else { return true }
-                return end >= now
-            }
-            self.reloadMyEventsRow()
+    /// Charge les deux listes en parallèle et met la section à jour à l'arrivée de chacune. Ni l'une ni l'autre ne bloque l'accueil.
+    func loadUpcomingEvents() {
+        // Inscrits : `GET users/me/outings`, première page seulement ; annulés et terminés sont filtrés au moment de la fusion.
+        // Échec : on garde ce qui était affiché, et rien du tout au premier chargement (pas de titre orphelin).
+        EventService.getAllEventsForUser(currentPage: 1, per: 50) { [weak self] events, error in
+            guard let self = self, let events = events, error == nil else { return }
+            self.registeredEvents = events
+            self.reloadUpcomingEventsRow()
+        }
+        // Proches : exactement l'appel par défaut de l'onglet Événements (mêmes rayon et coordonnées, mêmes valeurs de repli),
+        // pour que la home et l'onglet montrent les mêmes événements.
+        let user = UserDefaults.currentUser
+        EventService.getSuggestFilteredEvents(
+            currentPage: 1,
+            per: 10,
+            radius: Float(user?.radiusDistance ?? 40),
+            latitude: Float(user?.addressPrimary?.latitude ?? 0),
+            longitude: Float(user?.addressPrimary?.longitude ?? 0),
+            selectedItem: [],
+            eventTypes: [],
+            isOnline: nil
+        ) { [weak self] events, error in
+            guard let self = self, let events = events, error == nil else { return }
+            self.nearbyEvents = events
+            self.reloadUpcomingEventsRow()
+        }
+    }
+
+    /// Lien « Lire le guide pour organiser un événement » de l'état vide : la fiche pédagogique « créer un événement »
+    /// (identifiants déjà codés dans `getPedago`, sans passer par `resources/tag/outing` qui la marquerait comme lue).
+    /// Si les ressources ne sont pas encore chargées, on ouvre la liste des contenus pédagogiques.
+    func showCreateEventGuide() {
+        if let guide = pedagoCreateEvent {
+            showPedagogic(pedagogic: guide)
+        } else {
+            DeepLinkManager.showRessourceListUniversalLink()
         }
     }
 
