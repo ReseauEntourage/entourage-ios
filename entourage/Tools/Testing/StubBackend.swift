@@ -43,6 +43,9 @@ final class StubBackend {
     /// Faux erreur serveur sur `POST users/onboarding_journey_hidden`.
     var failsJourneyHidden = false
     private var storedJourneyHidden = false
+    /// Fausse erreur serveur sur `POST outings/701/chat_messages` (message de bienvenue après l'inscription) :
+    /// `UITEST_EVENT_CHAT_FAILS=1`.
+    var failsEventChatMessage = false
 
     /// Événements renvoyés par `GET outings` (liste découverte, écran de fin d'onboarding) : `UITEST_OUTINGS`.
     var outingsScenario: OutingsScenario = .none
@@ -50,6 +53,10 @@ final class StubBackend {
     /// Listes d'onglets (groupes, événements, entraide) : `none` (défaut, réponses vides) ou `many` (une page pleine
     /// puis une page courte), par `UITEST_LISTS`. Sert aux tests de pagination.
     var listsScenario: ListsScenario = .none
+
+    /// Rôle de l'utilisateur sur l'événement 701 renvoyé par `GET outings/701` (`UITEST_EVENT_ROLE`) :
+    /// `visitor` (défaut), `member` (inscrit) ou `organizer` (organisateur).
+    var eventDetailRole: String = "visitor"
 
     /// Scénario du moteur « Votre prochain pas » (`UITEST_SUGGESTIONS`, voir `NextStepScenario`).
     /// Sans scénario (`none`, défaut), le moteur ne propose rien.
@@ -66,6 +73,7 @@ final class StubBackend {
         storedJourneyHidden = false
         emitsOnboardingJourney = false
         failsJourneyHidden = false
+        failsEventChatMessage = false
         storedRequests = []
         storedConversationMessages = [Self.firstConversationMessage]
         nextCreatedId = 9000
@@ -216,6 +224,17 @@ final class StubBackend {
 
         case ("GET", "outings"):
             return (200, Self.json(["outings": outings(for: request)]))
+
+        case ("POST", "outings/\(Self.otherOutingId)/chat_messages"):
+            if failsEventChatMessage {
+                return (500, Self.json(["error": ["code": "SERVER_ERROR", "message": "stub failure"]]))
+            }
+            return (201, Self.json(["chat_message": ["id": 1, "content": "ok"]]))
+
+        // Page d'un événement (improve-event-journey) : l'événement 701 de la zone « Autres » du moteur.
+        case ("GET", "outings/\(Self.otherOutingId)"):
+            lock.lock(); let role = eventDetailRole; lock.unlock()
+            return (200, Self.json(["outing": Self.fakeEventDetail(id: Self.otherOutingId, role: role)]))
 
 
         // --- Moteur « Votre prochain pas » (EN-9473)
@@ -368,6 +387,20 @@ final class StubBackend {
         ["id": id, "uuid_v2": "uitest-group-\(id)", "name": "Groupe \(id)", "description": "Groupe de test \(id)",
          "interests": [Any](), "past_outings_count": 0, "future_outings_count": 0, "has_ongoing_outing": false,
          "members_count": 4, "member": false, "members": [Any](), "user": ["id": 2, "display_name": "Alex Test"]]
+    }
+
+    /// Détail d'un événement vu par l'utilisateur 1 (Camille Test) : organisateur (auteur = 1), inscrit ou simple visiteur.
+    static func fakeEventDetail(id: Int, role: String) -> [String: Any] {
+        let isOrganizer = role == "organizer"
+        let isMember = role == "member" || isOrganizer
+        return ["id": id, "uuid": "uitest-outing-\(id)", "uuid_v2": "uitest-outing-\(id)", "status": "open",
+                "title": "Café partagé du 11e", "description": "Un café pour se rencontrer, sans rien à préparer.",
+                "online": false, "members_count": 4, "member": isMember, "members": [Any](),
+                "interests": ["cuisine"],
+                "author": ["id": isOrganizer ? 1 : 2, "display_name": isOrganizer ? "Camille T." : "Alex T."],
+                "location": ["latitude": 48.8566, "longitude": 2.3522],
+                "metadata": ["starts_at": "2030-06-15T14:00:00.000+0000", "ends_at": "2030-06-15T16:00:00.000+0000",
+                             "display_address": "12 rue des Lilas, 75011 Paris", "place_limit": 20]]
     }
 
     static func fakeListOuting(id: Int) -> [String: Any] {

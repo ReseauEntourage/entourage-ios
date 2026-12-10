@@ -1,0 +1,126 @@
+//
+//  EventSheetContent.swift
+//  entourage
+//
+//  Contenu des fiches « Bon à savoir » du participant (change improve-event-journey).
+//  Le contenu est codé ici, en français seul, pas dans les fichiers de traduction : une fiche est une donnée
+//  et le repli sur le français vaut pour les 9 langues de l'app. Textes repris des écrans `V2-Fiche-*` de la
+//  maquette, en vouvoiement.
+//
+
+import Foundation
+
+/// Un bloc de contenu d'une fiche, dans l'ordre d'affichage.
+enum EventSheetBlock: Equatable {
+    /// Questions en italique orange avec un trait à gauche (« Peut-être que vous vous posez des questions »).
+    case questions([String])
+    /// Paragraphe courant.
+    case paragraph(String)
+    /// Section : tuile d'icône, titre et texte.
+    case section(symbol: String, title: String, text: String)
+    /// Encart orange (fond orange, texte blanc) : mot-clé en gras puis le reste.
+    case banner(bold: String, text: String)
+    /// Encadré de repères : titre puis lignes cochées (mot-clé en gras, suite).
+    case tips(title: String, items: [EventSheetTip])
+    /// Encadré beige : titre avec cœur, puis texte.
+    case highlight(title: String, text: String)
+}
+
+struct EventSheetTip: Equatable {
+    let bold: String
+    let text: String
+}
+
+/// Contenu complet d'une fiche : en-tête, illustration (trois icônes) et blocs.
+struct EventSheetContent: Equatable {
+    let title: String
+    let subtitle: String?
+    /// Trois symboles SF Symbols des disques de l'illustration (orange, jaune, bleu).
+    let heroSymbols: [String]
+    let blocks: [EventSheetBlock]
+}
+
+enum EventSheetContentCatalog {
+
+    static func content(forSheetId id: String) -> EventSheetContent? {
+        switch id {
+        case "welcome": return welcome
+        case "how-it-works": return howItWorks
+        case "safe-space": return safeSpace
+        case "going-alone": return goingAlone
+        default: return nil
+        }
+    }
+
+    private static let welcome = EventSheetContent(
+        title: "Vous êtes bienvenu·e",
+        subtitle: "Peut-être que vous vous posez des questions.",
+        heroSymbols: ["heart", "face.smiling", "star"],
+        blocks: [
+            .questions([
+                "Est-ce que je vais avoir des choses à dire ?",
+                "Est-ce que je vais me sentir à ma place ?",
+                "Est-ce que les autres ne vont pas me juger ?"
+            ]),
+            .paragraph("Ces questions sont normales. Elles traversent l'esprit de beaucoup de personnes avant d'arriver, y compris celles qui viennent depuis longtemps."),
+            .section(symbol: "person.2", title: "Il n'y a pas de profil idéal",
+                     text: "Ces événements rassemblent des personnes de toutes situations, de tous horizons, avec des parcours très différents. C'est ce mélange qui crée des rencontres qu'on ne fait nulle part ailleurs."),
+            .section(symbol: "eye", title: "Pas de bonne façon d'être",
+                     text: "Pas de bonne façon de parler. Vous avez le droit de rester silencieux·se, d'écouter, d'observer. Et quand même de repartir avec quelque chose."),
+            .banner(bold: "Venez comme vous êtes.",
+                    text: " Le simple fait d'être ensemble (partager un moment, un espace, un café), ça compte. C'est tout ce qu'on vous demande.")
+        ]
+    )
+
+    // La fin de la maquette (« Questions fréquentes » : C'est gratuit ? / Et si je ne parle pas bien français ?)
+    // renvoie à la fiche FAQ, dont les textes ne sont pas encore livrés : le bloc est ajouté avec elle.
+    private static let howItWorks = EventSheetContent(
+        title: "Comment ça se passe, un événement Entourage ?",
+        subtitle: nil,
+        heroSymbols: ["cup.and.saucer", "person.2", "heart"],
+        blocks: [
+            .banner(bold: "Tout le monde est le bienvenu.",
+                    text: " C'est un temps convivial de rencontre : il n'y a pas de pression, chacun participe comme il le sent."),
+            .section(symbol: "person.2", title: "Qui organise",
+                     text: "Un habitant du quartier, une association ou l'équipe Entourage. L'organisateur est présent du début à la fin."),
+            .section(symbol: "cup.and.saucer", title: "Ce qui se passe",
+                     text: "Il y a toujours une activité (un jeu, un atelier, un repas), mais rien d'obligatoire. Vous pouvez participer, ou simplement discuter à côté."),
+            .section(symbol: "heart", title: "Qui est là",
+                     text: "Des voisins, des habitués, des curieux, des personnes de tous horizons. C'est ce mélange qui rend ces moments uniques.")
+        ]
+    )
+
+    // Le bouton « Écrire à l'équipe Entourage » de la maquette n'est pas repris : aucune destination définie.
+    private static let safeSpace = EventSheetContent(
+        title: "Un espace bienveillant et sécurisé",
+        subtitle: "Les événements Entourage sont des espaces de rencontre fondés sur le respect mutuel. Tout le monde y est accueilli avec bienveillance, quelle que soit sa situation, son origine, sa façon de parler ou de se présenter.",
+        heroSymbols: ["shield", "heart", "person.2"],
+        blocks: [
+            .section(symbol: "face.smiling", title: "Un organisateur présent",
+                     text: "L'organisateur ou l'organisatrice est là tout au long du moment. Si quelque chose vous met mal à l'aise, vous pouvez vous adresser à lui ou à elle directement et en toute confiance. Vous n'avez pas à gérer ça seul·e."),
+            .section(symbol: "rectangle.portrait.and.arrow.right", title: "Vous pouvez partir à tout moment",
+                     text: "Si vous ne vous sentez pas bien, vous êtes libre de partir. Sans vous justifier, sans prévenir. Votre confort passe avant tout."),
+            .section(symbol: "questionmark.circle", title: "L'équipe Entourage est joignable",
+                     text: "Pour signaler quelque chose après l'événement, ou si vous avez besoin d'un soutien, contactez l'équipe Entourage depuis l'application. Vos retours nous aident à garder ces espaces des lieux où tout le monde se sent bien.")
+        ]
+    )
+
+    private static let goingAlone = EventSheetContent(
+        title: "Et si j'y vais seul·e ?",
+        subtitle: "Vous n'avez pas forcément quelqu'un à emmener avec vous. C'est tout à fait normal, et c'est tout à fait bien.",
+        heroSymbols: ["person.2", "cup.and.saucer", "heart"],
+        blocks: [
+            .paragraph("Un événement Entourage est justement fait pour ça : venir comme on est, et repartir avec un peu plus que ce qu'on avait en arrivant. Une conversation inattendue, un prénom qu'on n'oublie pas, une rencontre avec quelqu'un dont le parcours est très différent du sien."),
+            .section(symbol: "face.smiling", title: "Si vous venez seul·e",
+                     text: "Vous ne serez pas livré·e à vous-même. L'organisateur ou l'organisatrice est toujours présent·e : dites-lui que c'est votre première fois. Ça suffit souvent à lancer le moment."),
+            .tips(title: "Quelques repères si vous êtes timide", items: [
+                EventSheetTip(bold: "Arriver à l'heure", text: " : c'est le moment où tout le monde se retrouve, les présentations se font naturellement."),
+                EventSheetTip(bold: "Se donner une petite tâche", text: " pour se sentir à sa place : prendre un café, aider à installer des chaises."),
+                EventSheetTip(bold: "Chercher quelqu'un qui a l'air de chercher aussi", text: " : vous avez déjà quelque chose en commun.")
+            ]),
+            .section(symbol: "person.2", title: "Si vous voulez venir accompagné·e",
+                     text: "Des proches, des voisins, des collègues à qui ça pourrait plaire ? Proposez-leur. Venir à deux ou en petit groupe, c'est aussi une belle façon de partager quelque chose de différent."),
+            .highlight(title: "Il y a de la place pour tout le monde", text: "Dans tous les cas, l'événement est ouvert.")
+        ]
+    )
+}

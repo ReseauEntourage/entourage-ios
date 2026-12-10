@@ -103,6 +103,12 @@ struct UniversalLinkManager {
                 DeepLinkManager.showOutingListUniversalLink()
             }
             
+        // --- Fiches « Bon à savoir » : /app/event-sheets/<identifiant> ---
+        case "event-sheets":
+            if pathElements.count > 1 {
+                DeepLinkManager.showEventSheet(id: pathElements[1])
+            }
+
         // --- Actions ---
         case "actions":
             if let url = components.url {
