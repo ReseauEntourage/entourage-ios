@@ -66,7 +66,7 @@ class WelcomeJourneyCelebrationPopupViewController: UIViewController {
 
         titleLabel.text = "home_v2_welcome_celebration_title".localized
         titleLabel.setFontTitle(size: 22)
-        titleLabel.textColor = UIColor.appGreyishBrown
+        titleLabel.textColor = UIColor.appOrange
         titleLabel.textAlignment = .center
         titleLabel.numberOfLines = 0
         titleLabel.accessibilityTraits = .header
