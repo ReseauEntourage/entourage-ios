@@ -116,8 +116,8 @@ final class SuggestionCardView: UIView {
     private let ui_title = UILabel()
     private let ui_body = UILabel()
     private let ui_metas_stack = UIStackView()
-    private let ui_primary = UIButton(type: .custom)
-    private let ui_later = UIButton(type: .custom)
+    private let ui_primary = PillButton(type: .custom)
+    private let ui_later = PillButton(type: .custom)
     private let ui_content = UIView()
     private let ui_actions = UIStackView()
 
@@ -273,7 +273,7 @@ final class SuggestionCardView: UIView {
         ui_later.setTitleColor(UIColor(hexString: "#363636"), for: .normal)
         ui_later.titleLabel?.font = scaled(ApplicationTheme.getFontNunitoSemiBold(size: 13), style: .footnote)
         ui_later.titleLabel?.adjustsFontForContentSizeCategory = true
-        ui_later.layer.borderWidth = 1.5
+        ui_later.layer.borderWidth = 1
         ui_later.layer.borderColor = UIColor(hexString: "#D9D9D9").cgColor
         ui_later.contentEdgeInsets = UIEdgeInsets(top: 10, left: 16, bottom: 10, right: 16)
         ui_later.setContentHuggingPriority(.required, for: .horizontal)
@@ -445,14 +445,6 @@ final class SuggestionCardView: UIView {
 
     // MARK: Layout
 
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        // Boutons en pilule comme sur Android : coins de 32 plafonnés à la demi-hauteur.
-        for button in [ui_primary, ui_later] {
-            button.layer.cornerRadius = min(32, button.bounds.height / 2)
-        }
-    }
-
     override func didMoveToWindow() {
         super.didMoveToWindow()
         updateActionsAxis()
@@ -474,4 +466,13 @@ final class SuggestionCardView: UIView {
     @objc private func primaryTapped() { onPrimaryTapped?() }
     @objc private func laterTapped() { onLaterTapped?() }
     @objc private func bodyTapped() { onBodyTapped?() }
+}
+
+/// Bouton en pilule (rayon = hauteur / 2), comme « Faire un don » : le rayon suit la hauteur réelle du bouton,
+/// y compris quand il grandit avec la taille de texte.
+final class PillButton: UIButton {
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        layer.cornerRadius = bounds.height / 2
+    }
 }
