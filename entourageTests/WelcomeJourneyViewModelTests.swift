@@ -12,10 +12,9 @@ final class WelcomeJourneyViewModelTests: XCTestCase {
         static let papotages = "onboarding.outing.papotages"
     }
 
-    private func makeViewModel(events: [String]?, initiallyAllResolved: Bool? = nil) -> WelcomeJourneyViewModel {
-        var initial = initiallyAllResolved
+    private func makeViewModel(events: [String]?) -> WelcomeJourneyViewModel {
         let viewModel = WelcomeJourneyViewModel()
-        viewModel.update(with: events, groupCount: 0, hasInitiallyCompletedAll: &initial)
+        viewModel.update(with: events, groupCount: 0)
         return viewModel
     }
 
@@ -52,7 +51,7 @@ final class WelcomeJourneyViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.steps.map(\.type), [.video, .nationalGroups, .webinar, .papotages])
         XCTAssertTrue(viewModel.steps.allSatisfy { $0.state == .active })
         XCTAssertEqual(viewModel.completedCount, 0)
-        XCTAssertFalse(viewModel.isFullyCompleted)
+        XCTAssertFalse(viewModel.shouldCelebrate)
     }
 
     func testNilEventsBehaveLikeEmpty() {
@@ -98,33 +97,28 @@ final class WelcomeJourneyViewModelTests: XCTestCase {
 
         XCTAssertEqual(viewModel.completedCount, 1)
         XCTAssertEqual(viewModel.skippedCount, 1)
-        XCTAssertFalse(viewModel.isFullyCompleted)
+        XCTAssertFalse(viewModel.shouldCelebrate)
     }
 
     // MARK: - Fin de parcours
 
-    func testJourneyDisappearsWithoutSuccessBannerWhenResolvedWithASkippedStep() {
+    func testJourneyWithASkippedStepDisappearsAndCelebratesOnceEveryStepIsResolved() {
         let viewModel = makeViewModel(events: [
-            Event.video,
-            "onboarding.neighborhood.national_skipped",
-            Event.webinar,
-            "onboarding.outing.papotages_skipped"
-        ], initiallyAllResolved: false)
+            Event.video, "onboarding.neighborhood.national_skipped", Event.webinar, "onboarding.outing.papotages_skipped"
+        ])
 
-        XCTAssertTrue(viewModel.hideEntirely, "Une étape passée : tout le bloc doit disparaître")
-        XCTAssertFalse(viewModel.isFullyCompleted, "Pas d'encart vert de réussite")
+        XCTAssertTrue(viewModel.hideEntirely, "Parcours franchi : plus de carrousel sur l'accueil, et pas d'encart")
+        XCTAssertTrue(viewModel.shouldCelebrate, "Une étape passée compte comme franchie")
     }
 
-    func testSuccessBannerIsShownOnlyWhenEveryStepWasReallyDone() {
-        let viewModel = makeViewModel(events: [Event.video, Event.national, Event.webinar, Event.papotages],
-                                      initiallyAllResolved: false)
+    func testJourneyDisappearsAndCelebratesWhenEveryStepIsDone() {
+        let viewModel = makeViewModel(events: [Event.video, Event.national, Event.webinar, Event.papotages])
 
-        XCTAssertFalse(viewModel.hideEntirely)
-        XCTAssertTrue(viewModel.isFullyCompleted)
-        XCTAssertEqual(viewModel.completedCount, 4)
+        XCTAssertTrue(viewModel.hideEntirely)
+        XCTAssertTrue(viewModel.shouldCelebrate)
     }
 
-    func testJourneyIsHiddenWhenAlreadyResolvedAtLaunch() {
+    func testJourneyAlreadyResolvedAtLaunchStillCelebrates() {
         let viewModel = makeViewModel(events: [
             "onboarding.resource.welcome_watched_skipped",
             "onboarding.neighborhood.national_skipped",
@@ -133,22 +127,21 @@ final class WelcomeJourneyViewModelTests: XCTestCase {
         ])
 
         XCTAssertTrue(viewModel.hideEntirely)
+        XCTAssertTrue(viewModel.shouldCelebrate, "Franchi lors d'une session précédente : la fenêtre est due")
     }
 
-    func testSkippingTheLastStepHidesTheJourneyImmediately() {
-        let viewModel = makeViewModel(events: [
-            Event.video, Event.national, Event.webinar, "onboarding.outing.papotages_skipped"
-        ], initiallyAllResolved: false)
+    func testNoCelebrationWhileAStepIsStillToDo() {
+        let viewModel = makeViewModel(events: [Event.video, Event.national, Event.papotages])
 
-        XCTAssertTrue(viewModel.hideEntirely)
+        XCTAssertFalse(viewModel.hideEntirely)
+        XCTAssertFalse(viewModel.shouldCelebrate)
     }
 
     // MARK: - Parcours porté par le backend (`user.onboarding_journey`)
 
-    private func makeViewModel(events: [String]?, journey: OnboardingJourney?, initiallyAllResolved: Bool? = nil) -> WelcomeJourneyViewModel {
-        var initial = initiallyAllResolved
+    private func makeViewModel(events: [String]?, journey: OnboardingJourney?) -> WelcomeJourneyViewModel {
         let viewModel = WelcomeJourneyViewModel()
-        viewModel.update(with: events, groupCount: 0, hasInitiallyCompletedAll: &initial, journey: journey)
+        viewModel.update(with: events, groupCount: 0, journey: journey)
         return viewModel
     }
 
@@ -209,21 +202,18 @@ final class WelcomeJourneyViewModelTests: XCTestCase {
     }
 
     func testBackendRemovedJourneyIsHiddenAtLaunchWhateverTheSteps() {
-        var initial: Bool? = nil
         let viewModel = WelcomeJourneyViewModel()
-        viewModel.update(with: [], groupCount: 0, hasInitiallyCompletedAll: &initial,
-                         journey: journey(removed: true, reason: "ceiling", steps: allTodo))
+        viewModel.update(with: [], groupCount: 0, journey: journey(removed: true, reason: "ceiling", steps: allTodo))
 
         XCTAssertTrue(viewModel.hideEntirely)
-        XCTAssertFalse(viewModel.isFullyCompleted)
-        XCTAssertEqual(initial, true)
+        XCTAssertFalse(viewModel.shouldCelebrate)
     }
 
     func testBackendRemovalForInactivityOrHiddenHidesAJourneyDisplayedEarlier() {
         for reason in ["inactivity", "ceiling", "hidden"] {
-            let viewModel = makeViewModel(events: [], journey: journey(removed: true, reason: reason, steps: allTodo),
-                                          initiallyAllResolved: false)
+            let viewModel = makeViewModel(events: [], journey: journey(removed: true, reason: reason, steps: allTodo))
             XCTAssertTrue(viewModel.hideEntirely, reason)
+            XCTAssertFalse(viewModel.shouldCelebrate, "Retrait « \(reason) » : pas de fenêtre")
         }
     }
 
@@ -234,24 +224,30 @@ final class WelcomeJourneyViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.steps.count, 4)
     }
 
-    func testJourneyCompletedDuringTheSessionStillShowsTheSuccessBanner() {
+    func testJourneyCompletedByTheBackendCelebratesWhateverTheMix() {
         let done = ["welcome_watched": "done", "neighborhood_national": "done",
                     "webinar_or_first_steps": "done", "papotages": "done"]
-        let viewModel = makeViewModel(events: [], journey: journey(removed: true, reason: "completed", steps: done),
-                                      initiallyAllResolved: false)
+        let viewModel = makeViewModel(events: [], journey: journey(removed: true, reason: "completed", steps: done))
+        XCTAssertTrue(viewModel.hideEntirely)
+        XCTAssertTrue(viewModel.shouldCelebrate)
 
-        XCTAssertFalse(viewModel.hideEntirely)
-        XCTAssertTrue(viewModel.isFullyCompleted)
+        let mixed = ["welcome_watched": "done", "neighborhood_national": "done",
+                     "webinar_or_first_steps": "skipped", "papotages": "done"]
+        let skippedOne = makeViewModel(events: [], journey: journey(removed: true, reason: "completed", steps: mixed))
+        XCTAssertTrue(skippedOne.hideEntirely)
+        XCTAssertTrue(skippedOne.shouldCelebrate, "Une étape passée : le parcours est quand même terminé")
     }
 
-    func testJourneyCompletedWithASkippedStepShowsNoSuccessBanner() {
-        let steps = ["welcome_watched": "done", "neighborhood_national": "done",
-                     "webinar_or_first_steps": "skipped", "papotages": "done"]
-        let viewModel = makeViewModel(events: [], journey: journey(removed: true, reason: "completed", steps: steps),
-                                      initiallyAllResolved: false)
+    func testCelebrationFlagIsPerUserAndMarkedOnce() {
+        let defaults = UserDefaults(suiteName: "WelcomeCelebrationFlagTests")!
+        defaults.removePersistentDomain(forName: "WelcomeCelebrationFlagTests")
 
-        XCTAssertTrue(viewModel.hideEntirely)
-        XCTAssertFalse(viewModel.isFullyCompleted)
+        XCTAssertFalse(WelcomeCelebrationFlag.hasBeenShown(userId: "a", defaults: defaults))
+        WelcomeCelebrationFlag.markShown(userId: "a", defaults: defaults)
+        XCTAssertTrue(WelcomeCelebrationFlag.hasBeenShown(userId: "a", defaults: defaults))
+        XCTAssertFalse(WelcomeCelebrationFlag.hasBeenShown(userId: "b", defaults: defaults), "Une clé par utilisateur")
+        XCTAssertFalse(WelcomeCelebrationFlag.hasBeenShown(userId: nil, defaults: defaults))
+        XCTAssertEqual(WelcomeCelebrationFlag.key(userId: "a"), "hasShownWelcomeCelebration.a")
     }
 
     func testAbsentJourneyKeepsTheLocalBehavior() {

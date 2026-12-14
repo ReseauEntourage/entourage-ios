@@ -82,8 +82,6 @@ class HomeMainViewController: UIViewController, UIPopoverPresentationControllerD
     var shouldLaunchEventPopup: Int? = nil
     var shouldTestOnboarding = false
     private var hasRunEntryGating = false
-    private var hasShownCompletionStateThisSession = false
-    private var hasInitiallyCompletedAll: Bool? = nil
     private var hasEvaluatedWelcomeAutoSkip = false
     /// Masquage du parcours demandé par le membre, appliqué sans attendre la réponse du backend.
     private var isWelcomeJourneyHiddenOptimistically = false
@@ -502,39 +500,40 @@ class HomeMainViewController: UIViewController, UIPopoverPresentationControllerD
 
         // J14 / J30 : on décide avant le premier affichage pour que le parcours ne clignote pas.
         let stepsToAutoSkip = welcomeStepsToAutoSkipIfNeeded()
-        if !stepsToAutoSkip.isEmpty {
-            self.hasInitiallyCompletedAll = true
-        }
 
         let welcomeJourneyVM = WelcomeJourneyViewModel()
-        welcomeJourneyVM.update(with: userHome.events, groupCount: userHome.neighborhoodParticipationsCount, hasInitiallyCompletedAll: &self.hasInitiallyCompletedAll, journey: userHome.onboardingJourney)
+        welcomeJourneyVM.update(with: userHome.events, groupCount: userHome.neighborhoodParticipationsCount, journey: userHome.onboardingJourney)
         if !stepsToAutoSkip.isEmpty {
+            // Retrait automatique (inactivité, plafond) : le parcours disparaît sans fenêtre de félicitations.
+            welcomeJourneyVM.hideEntirely = true
+            WelcomeCelebrationFlag.markShown(userId: UserDefaults.currentUser?.uuid)
             skipWelcomeSteps(stepsToAutoSkip)
         }
         #if DEBUG
         WelcomeJourneyDebugModel.shared.refresh(events: userHome.events ?? [], hiddenEntirely: welcomeJourneyVM.hideEntirely)
         #endif
 
-        let hasShownCelebration = UserDefaults.standard.bool(forKey: "hasShownWelcomeCelebration")
         let isUserProOrTeam = (UserDefaults.currentUser?.partner != nil)
+        let userId = UserDefaults.currentUser?.uuid
 
-        let isHiddenByUser = isWelcomeJourneyHiddenOptimistically || WelcomeJourneyHiddenFlag.isHidden(userId: UserDefaults.currentUser?.uuid)
+        let isHiddenByUser = isWelcomeJourneyHiddenOptimistically || WelcomeJourneyHiddenFlag.isHidden(userId: userId)
         if !welcomeJourneyVM.hideEntirely && !isUserProOrTeam && !isHiddenByUser {
             tableDTO.append(.cellWelcomeJourney(viewModel: welcomeJourneyVM))
+        }
 
-            if welcomeJourneyVM.isFullyCompleted && !hasShownCelebration {
-                UserDefaults.standard.set(true, forKey: "hasShownWelcomeCelebration")
-                self.hasShownCompletionStateThisSession = true
-
-                DispatchQueue.main.async {
-                    let celebrationVC = WelcomeJourneyCelebrationPopupViewController()
-                    celebrationVC.modalPresentationStyle = .overFullScreen
-                    celebrationVC.modalTransitionStyle = .crossDissolve
-                    celebrationVC.onDismiss = { [weak self] in
-                        self?.configureDTO()
-                    }
-                    self.present(celebrationVC, animated: true)
-                }
+        // EN-9945 : fenêtre de félicitations dès que les 4 étapes sont franchies (faites ou passées), une seule fois par
+        // utilisateur, même si la dernière étape a été franchie ailleurs ou lors d'une session précédente. Pas de fenêtre si
+        // le parcours est masqué par l'utilisateur ou retiré automatiquement (inactivité, plafond).
+        if welcomeJourneyVM.shouldCelebrate && stepsToAutoSkip.isEmpty && !isUserProOrTeam && !isHiddenByUser
+            && !WelcomeCelebrationFlag.hasBeenShown(userId: userId) && presentedViewController == nil {
+            // Marquée « vue » AVANT l'affichage : jamais réaffichée, même si l'app est quittée pendant qu'elle est ouverte.
+            WelcomeCelebrationFlag.markShown(userId: userId)
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self, self.presentedViewController == nil else { return }
+                let celebrationVC = WelcomeJourneyCelebrationPopupViewController()
+                celebrationVC.modalPresentationStyle = .overFullScreen
+                celebrationVC.modalTransitionStyle = .crossDissolve
+                self.present(celebrationVC, animated: true)
             }
         }
 

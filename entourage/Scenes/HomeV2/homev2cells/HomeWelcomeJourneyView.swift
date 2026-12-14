@@ -68,7 +68,8 @@ struct WelcomeJourneyStep {
 
 class WelcomeJourneyViewModel: ObservableObject {
     @Published var steps: [WelcomeJourneyStep] = []
-    @Published var isFullyCompleted: Bool = false
+    /// Les 4 étapes sont franchies (et le parcours n'a pas été retiré pour une autre raison) : fenêtre de félicitations due.
+    private(set) var shouldCelebrate: Bool = false
     @Published var hideEntirely: Bool = false
 
     var onStepTapped: ((WelcomeJourneyStepType) -> Void)?
@@ -95,46 +96,26 @@ class WelcomeJourneyViewModel: ObservableObject {
 
     /// `journey` : `user.onboarding_journey` de `home/summary`. Quand il est présent, le backend décide du retrait
     /// du parcours (terminé, masqué, 14 jours d'inactivité, 30 jours) ; absent, on garde la logique locale.
-    func update(with userEvents: [String]?, groupCount: Int, hasInitiallyCompletedAll: inout Bool?, journey: OnboardingJourney? = nil) {
+    ///
+    /// Un parcours dont les 4 étapes sont franchies (faites ou passées) disparaît de l'accueil, sans encart : c'est la
+    /// fenêtre de félicitations (`shouldCelebrate`) qui prend le relais (EN-9945).
+    func update(with userEvents: [String]?, groupCount: Int, journey: OnboardingJourney? = nil) {
         let events = userEvents ?? []
 
-        // On se fie uniquement au backend pour l'état d'avancement
         let states = WelcomeJourneyStepType.allCases.map { Self.state(of: $0, events: events, journey: journey) }
-        // Une étape passée est considérée comme résolue, comme une étape terminée.
+        // Une étape passée compte comme une étape faite : le parcours est franchi quand plus rien n'est à faire.
         let allResolved = states.allSatisfy { $0 != .active }
 
-        if let journey = journey, journey.isRemoved {
-            // Parcours retiré par le backend. Seule exception : il vient d'être terminé pendant cette session
-            // (il était affiché au lancement) : on laisse passer la logique ci-dessous pour l'encart de réussite.
-            let justCompleted = hasInitiallyCompletedAll == false && journey.removedReason == "completed"
-            if hasInitiallyCompletedAll == nil { hasInitiallyCompletedAll = true }
-            if !justCompleted {
-                self.hideEntirely = true
-                self.isFullyCompleted = false
-                return
-            }
-        }
+        // Retrait décidé par le backend pour une autre raison que « terminé » (masqué, inactivité, plafond) : pas de fenêtre.
+        let removedForAnotherReason = journey?.isRemoved == true && journey?.removedReason != "completed"
+        shouldCelebrate = (allResolved || journey?.removedReason == "completed") && !removedForAnotherReason
 
-        if hasInitiallyCompletedAll == nil {
-            hasInitiallyCompletedAll = allResolved
-        }
-
-        // Si l'utilisateur avait déjà tout résolu initialement, on cache entièrement
-        if hasInitiallyCompletedAll == true {
-            self.hideEntirely = true
+        if journey?.isRemoved == true || allResolved {
+            hideEntirely = true
             return
         }
 
-        // Tout est résolu mais au moins une étape a été passée : pas d'encart de réussite,
-        // on retire simplement tout le parcours. L'encart vert n'est affiché que si tout a été réellement fait.
-        if allResolved && states.contains(.skipped) {
-            self.hideEntirely = true
-            self.isFullyCompleted = false
-            return
-        }
-
-        self.hideEntirely = false
-        self.isFullyCompleted = allResolved
+        hideEntirely = false
 
         steps = [
             WelcomeJourneyStep(
@@ -200,12 +181,6 @@ class WelcomeJourneyViewModel: ObservableObject {
     }
 }
 
-/// Hauteur naturelle (la plus grande) des cartes du carrousel : toutes les cartes prennent la même hauteur.
-private struct WelcomeCardHeightKey: PreferenceKey {
-    static var defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
-}
-
 /// Polices du parcours : les polices maison, qui grandissent avec la taille de texte du système.
 private enum WelcomeFont {
     static func quicksand(_ size: CGFloat, _ style: UIFont.TextStyle = .body) -> Font {
@@ -240,7 +215,6 @@ private struct WelcomeCarouselScroll<Content: View>: View {
 struct HomeWelcomeJourneyView: View {
     @ObservedObject var viewModel: WelcomeJourneyViewModel
     @State private var showHideConfirmation = false
-    @State private var cardHeight: CGFloat = 0
     @Environment(\.sizeCategory) private var sizeCategory
 
     /// Largeur d'une carte du carrousel (maquette EN-9938).
@@ -289,54 +263,31 @@ struct HomeWelcomeJourneyView: View {
                 .accessibilityLabel(viewModel.progressText)
                 .accessibilityIdentifier("welcome_journey_progress")
 
-                if viewModel.isFullyCompleted {
-                    // Success Layout
-                    VStack(spacing: 0) {
-                        Text("home_v2_welcome_microcopy_4".localized)
-                            .font(WelcomeFont.quicksand(15, .subheadline))
-                            .foregroundColor(Color("green_middle"))
-                            .multilineTextAlignment(.center)
-                    }
-                    .padding(12)
-                    .frame(maxWidth: .infinity)
-                    .background(Color("green_light").opacity(0.15))
-                    .cornerRadius(12)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12)
-                            .stroke(Color("green_middle"), lineWidth: 1)
-                    )
+                // Microcopy
+                Text(viewModel.microcopy)
+                    .font(WelcomeFont.nunito(13, .footnote))
+                    .foregroundColor(Color.gray)
                     .padding(.horizontal, 16)
-                    .padding(.bottom, 16)
-                    .accessibilityIdentifier("welcome_journey_success")
-                } else {
-                    // Microcopy
-                    Text(viewModel.microcopy)
-                        .font(WelcomeFont.nunito(13, .footnote))
-                        .foregroundColor(Color.gray)
-                        .padding(.horizontal, 16)
 
-                    // Carrousel : une carte par étape, toutes accessibles dans l'ordre souhaité. Les cartes ont la
-                    // hauteur de la plus haute (leur contenu, pas une hauteur fixe : elles grandissent avec la police).
-                    WelcomeCarouselScroll {
-                        HStack(alignment: .top, spacing: 12) {
-                            ForEach(viewModel.steps.indices, id: \.self) { index in
-                                let step = viewModel.steps[index]
-                                WelcomeJourneyStepView(
-                                    step: step,
-                                    isNextStep: step.type == viewModel.nextStepType,
-                                    height: cardHeight,
-                                    onTap: { viewModel.onStepTapped?(step.type) },
-                                    onSkip: { viewModel.onSkipTapped?(step.type) }
-                                )
-                                .frame(width: Self.cardWidth)
-                            }
+                // Carrousel : une carte par étape, toutes accessibles dans l'ordre souhaité. Chaque carte a la
+                // hauteur de son contenu (elle grandit avec la police), alignée en haut.
+                WelcomeCarouselScroll {
+                    HStack(alignment: .top, spacing: 12) {
+                        ForEach(viewModel.steps.indices, id: \.self) { index in
+                            let step = viewModel.steps[index]
+                            WelcomeJourneyStepView(
+                                step: step,
+                                isNextStep: step.type == viewModel.nextStepType,
+                                onTap: { viewModel.onStepTapped?(step.type) },
+                                onSkip: { viewModel.onSkipTapped?(step.type) }
+                            )
+                            .frame(width: Self.cardWidth)
                         }
-                        .padding(.vertical, 2)
                     }
-                    .onPreferenceChange(WelcomeCardHeightKey.self) { cardHeight = $0 }
-                    .padding(.bottom, 16)
-                    .accessibilityIdentifier("welcome_journey_carousel")
+                    .padding(.vertical, 2)
                 }
+                .padding(.bottom, 16)
+                .accessibilityIdentifier("welcome_journey_carousel")
             }
             .padding(.top, 32)
             .background(Color("white_orange_home")) // matches the table view background
@@ -360,8 +311,6 @@ struct WelcomeJourneyStepView: View {
     let step: WelcomeJourneyStep
     /// Seule la prochaine étape à faire a le bouton plein ; les autres ont un bouton en contour.
     var isNextStep: Bool = true
-    /// Hauteur commune des cartes du carrousel (la plus haute) ; 0 tant qu'elle n'est pas mesurée.
-    var height: CGFloat = 0
     let onTap: () -> Void
     let onSkip: () -> Void
 
@@ -481,13 +430,7 @@ struct WelcomeJourneyStepView: View {
             }
         }
         .padding(12)
-        .background(
-            GeometryReader { proxy in
-                Color.clear.preference(key: WelcomeCardHeightKey.self, value: proxy.size.height)
-            }
-        )
-        // Hauteur commune : la carte garde son contenu en haut, le fond et le cadre l'entourent en entier.
-        .frame(minHeight: height, alignment: .top)
+        // Hauteur au contenu : une carte « Terminé » ou « Passée » (sans bouton) est plus basse que celle d'une étape à faire.
         .background(cardBackground)
         .cornerRadius(14)
         .overlay(

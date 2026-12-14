@@ -29,7 +29,6 @@ struct WelcomeJourneyScreen {
     /// Barres de progression (une par étape) : le label est lu par VoiceOver, ex. « 1 étape faite sur 4 ».
     var progress: XCUIElement { element("welcome_journey_progress") }
     var moreButton: XCUIElement { app.buttons["welcome_journey_more"] }
-    var successBanner: XCUIElement { element("welcome_journey_success") }
 
     // MARK: - Lecture
 
@@ -42,7 +41,7 @@ struct WelcomeJourneyScreen {
     /// Attend l'affichage du parcours (le summary fake data doit être chargé).
     @discardableResult
     func waitUntilVisible(timeout: TimeInterval = 20) -> Bool {
-        card(.video).waitForExistence(timeout: timeout) || successBanner.waitForExistence(timeout: 1)
+        card(.video).waitForExistence(timeout: timeout)
     }
 
     /// Carrousel horizontal des cartes d'étape.

@@ -193,8 +193,9 @@ final class HomeRefonteUITests: UITestCase {
         let normalHeight = journey.card(.webinar).frame.height
         XCTAssertLessThanOrEqual(normalHeight, 190, "Carte compacte (cible : environ 150 pt)")
         XCTAssertGreaterThanOrEqual(normalHeight, 120)
-        // Toutes les cartes ont la même hauteur.
-        XCTAssertEqual(journey.card(.video).frame.height, normalHeight, accuracy: 1)
+        // P09 : une carte terminée ou passée (sans bouton) a la hauteur de son contenu, plus basse que celle d'une étape à faire.
+        XCTAssertLessThan(journey.card(.video).frame.height, normalHeight - 20, "Carte « Terminé » au contenu")
+        XCTAssertLessThan(journey.card(.national).frame.height, normalHeight - 10, "Carte « Passée » au contenu")
         app.terminate()
 
         launchApp(events: events, extraArguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"])

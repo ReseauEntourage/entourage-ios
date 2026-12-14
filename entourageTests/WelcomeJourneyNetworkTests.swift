@@ -76,9 +76,8 @@ final class WelcomeJourneyNetworkTests: XCTestCase {
         let summary = fetchSummary()
         XCTAssertEqual(summary?.events, ["onboarding.outing.webinar_or_first_steps_skipped"])
 
-        var initial: Bool? = nil
         let viewModel = WelcomeJourneyViewModel()
-        viewModel.update(with: summary?.events, groupCount: 0, hasInitiallyCompletedAll: &initial)
+        viewModel.update(with: summary?.events, groupCount: 0)
 
         let webinar = viewModel.steps.first { $0.type == .webinar }
         XCTAssertEqual(webinar?.state, .skipped)
@@ -91,13 +90,12 @@ final class WelcomeJourneyNetworkTests: XCTestCase {
             skip(step: type.skipApiStep)
         }
 
-        var initial: Bool? = false
         let viewModel = WelcomeJourneyViewModel()
-        viewModel.update(with: fetchSummary()?.events, groupCount: 0, hasInitiallyCompletedAll: &initial)
+        viewModel.update(with: fetchSummary()?.events, groupCount: 0)
 
-        // Tout a été passé : le parcours disparaît, sans encart de réussite.
+        // Tout a été passé : le parcours disparaît de l'accueil, la fenêtre de félicitations est due (EN-9945).
         XCTAssertTrue(viewModel.hideEntirely)
-        XCTAssertFalse(viewModel.isFullyCompleted)
+        XCTAssertTrue(viewModel.shouldCelebrate)
     }
 
     func testSkipIsReportedAsErrorWhenBackendRejectsTheStep() {
@@ -193,9 +191,8 @@ final class WelcomeJourneyNetworkTests: XCTestCase {
         XCTAssertEqual(summaryJourney?.removed, true)
         XCTAssertEqual(summaryJourney?.removedReason, "hidden")
 
-        var initial: Bool? = nil
         let viewModel = WelcomeJourneyViewModel()
-        viewModel.update(with: fetchSummary()?.events, groupCount: 0, hasInitiallyCompletedAll: &initial,
+        viewModel.update(with: fetchSummary()?.events, groupCount: 0,
                          journey: summaryJourney)
         XCTAssertTrue(viewModel.hideEntirely)
     }

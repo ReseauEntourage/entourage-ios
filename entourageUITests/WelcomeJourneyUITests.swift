@@ -125,10 +125,8 @@ final class WelcomeJourneyUITests: UITestCase {
             }
         }
 
-        // Tout a été passé : plus d'étapes et pas d'encart vert de réussite.
-        let gone = NSPredicate(format: "exists == false")
-        wait(for: [expectation(for: gone, evaluatedWith: journey.card(.video))], timeout: 10)
-        XCTAssertFalse(journey.successBanner.exists, "Pas d'encart de réussite quand les étapes ont été passées")
+        // Tout a été passé : plus d'étapes, pas d'encart vert, la fenêtre de félicitations prend le relais.
+        XCTAssertTrue(congratsTitle.waitForExistence(timeout: 10), "Tout passé : la fenêtre de félicitations s'affiche")
         XCTAssertEqual(requests(matching: skipRoute).compactMap { $0.body["step"] as? String },
                        ["welcome_watched", "neighborhood_national", "webinar_or_first_steps", "papotages"])
         screenshot("Parcours terminé")
@@ -154,7 +152,7 @@ final class WelcomeJourneyUITests: UITestCase {
 
         let gone = NSPredicate(format: "exists == false")
         wait(for: [expectation(for: gone, evaluatedWith: journey.card(.national))], timeout: 10)
-        XCTAssertFalse(journey.successBanner.exists)
+        XCTAssertFalse(congratsTitle.exists, "Parcours masqué par l'utilisateur : pas de félicitations")
         // Les étapes restantes sont passées côté backend (la vidéo, déjà faite, ne l'est pas).
         XCTAssertEqual(requests(matching: skipRoute).compactMap { $0.body["step"] as? String }.sorted(),
                        ["neighborhood_national", "papotages", "webinar_or_first_steps"])
@@ -245,5 +243,107 @@ final class WelcomeJourneyUITests: UITestCase {
         let row = journey.debugRow(.national)
         let updated = NSPredicate(format: "value CONTAINS 'passée'")
         wait(for: [expectation(for: updated, evaluatedWith: row)], timeout: 10)
+    }
+
+    // MARK: - EN-9945 : fenêtre de félicitations
+
+    private let allStepsDone = [
+        "onboarding.resource.welcome_watched",
+        "onboarding.neighborhood.national",
+        "onboarding.outing.webinar_or_first_steps",
+        "onboarding.outing.papotages"
+    ]
+
+    private var congratsTitle: XCUIElement { app.staticTexts["welcome_celebration_title"] }
+    private var congratsButton: XCUIElement { app.buttons["welcome_celebration_cta"] }
+
+    func testEN9945_N1_congratulationsAppearsWhenEveryStepIsDoneAndClosesOnTheButton() {
+        launchApp(events: allStepsDone)
+        XCTAssertTrue(congratsTitle.waitForExistence(timeout: 20), "La fenêtre de félicitations doit s'afficher")
+        XCTAssertTrue(congratsButton.exists)
+        screenshot("Fenêtre de félicitations")
+        auditAccessibility("Fenêtre de félicitations")
+        step("Tap sur C'est parti") { congratsButton.tap() }
+        XCTAssertTrue(waitForDisappearance(of: congratsTitle), "La fenêtre doit se fermer")
+        screenshot("Retour sur l'accueil")
+    }
+
+    // Casse 1 : un parcours entamé mais pas terminé ne déclenche rien.
+    func testEN9945_F01_noCongratulationsWhileAStepIsStillTodo() {
+        launchApp(events: ["onboarding.resource.welcome_watched", "onboarding.neighborhood.national", "onboarding.outing.papotages"])
+        XCTAssertTrue(journey.waitUntilVisible())
+        XCTAssertFalse(congratsTitle.waitForExistence(timeout: 3), "Une étape reste à faire : pas de félicitations")
+        screenshot("Trois étapes sur quatre")
+    }
+
+    // Casse 2 : une fois fermée, la fenêtre ne revient pas en changeant d'onglet et en revenant.
+    func testEN9945_F02_congratulationsDoesNotComeBackAfterBeingClosed() {
+        launchApp(events: allStepsDone)
+        XCTAssertTrue(congratsTitle.waitForExistence(timeout: 20))
+        congratsButton.tap()
+        XCTAssertTrue(waitForDisappearance(of: congratsTitle))
+        app.tabBars.buttons.element(boundBy: 1).tap()
+        app.tabBars.buttons.element(boundBy: 0).tap()
+        XCTAssertFalse(congratsTitle.waitForExistence(timeout: 3), "La fenêtre ne doit s'afficher qu'une fois")
+        screenshot("Retour sur l'accueil sans fenêtre")
+    }
+
+    // Casse 3 : passer toutes les étapes compte comme un parcours terminé.
+    func testEN9945_F03_skippingEveryStepAlsoCongratulates() {
+        launchApp(events: [
+            "onboarding.resource.welcome_watched_skipped", "onboarding.neighborhood.national_skipped",
+            "onboarding.outing.webinar_or_first_steps_skipped", "onboarding.outing.papotages_skipped"
+        ])
+        XCTAssertTrue(congratsTitle.waitForExistence(timeout: 20), "Tout passé = parcours terminé")
+        screenshot("Félicitations après tout passé")
+    }
+
+    private var congratsClose: XCUIElement { app.buttons["welcome_celebration_close"] }
+    private var confettiMarker: XCUIElement { app.otherElements["welcome_celebration_confetti"] }
+
+    // Casse 4 : la croix ferme la fenêtre et laisse sur l'accueil ; la photo et la croix sont présentes.
+    func testEN9945_F04_closeCrossDismissesTheWindow() {
+        launchApp(events: allStepsDone)
+        XCTAssertTrue(congratsTitle.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.images["welcome_celebration_photo"].exists, "Photo en haut de la carte")
+        XCTAssertTrue(congratsClose.exists, "Croix de fermeture")
+        XCTAssertEqual(confettiMarker.value as? String, "confetti")
+        step("Tap sur la croix") { congratsClose.tap() }
+        XCTAssertTrue(waitForDisappearance(of: congratsTitle))
+        XCTAssertTrue(app.tabBars.buttons.element(boundBy: 0).exists, "On reste sur l'accueil")
+        XCTAssertFalse(journey.card(.video).exists, "Le parcours terminé ne s'affiche plus, sans encart")
+        screenshot("Accueil après la croix")
+    }
+
+    // Casse 5 : « Réduire les animations » : la fenêtre s'affiche sans confettis.
+    func testEN9945_F05_reduceMotionShowsNoConfetti() {
+        launchApp(events: allStepsDone, extraArguments: ["-UITestReduceMotion"])
+        XCTAssertTrue(congratsTitle.waitForExistence(timeout: 20))
+        XCTAssertEqual(confettiMarker.value as? String, "still", "Aucune animation avec « Réduire les animations »")
+        screenshot("Félicitations sans animation")
+    }
+
+    // Casse 6 : une fois vue, la fenêtre ne revient pas à la relance de l'app (clé par utilisateur conservée).
+    func testEN9945_F06_notShownAgainAfterRelaunch() {
+        launchApp(events: allStepsDone)
+        XCTAssertTrue(congratsTitle.waitForExistence(timeout: 20))
+        // L'app est quittée pendant l'affichage, sans fermer la fenêtre.
+        app.terminate()
+        launchApp(events: allStepsDone, extraArguments: ["-UITestKeepCelebrationFlag"])
+        XCTAssertTrue(app.tabBars.buttons.element(boundBy: 0).waitForExistence(timeout: 20))
+        XCTAssertFalse(congratsTitle.waitForExistence(timeout: 5), "Déjà vue : jamais réaffichée")
+        screenshot("Relance sans fenêtre")
+    }
+
+    // Casse 7 : un parcours masqué par l'utilisateur n'affiche pas la fenêtre.
+    func testEN9945_F07_hiddenJourneyShowsNoCongratulations() {
+        launchApp(events: allStepsDone, environment: ["UITEST_JOURNEY_HIDDEN": "1"])
+        XCTAssertTrue(app.tabBars.buttons.element(boundBy: 0).waitForExistence(timeout: 20))
+        XCTAssertFalse(congratsTitle.waitForExistence(timeout: 5))
+    }
+
+    private func waitForDisappearance(of element: XCUIElement, timeout: TimeInterval = 8) -> Bool {
+        let e = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: element)
+        return XCTWaiter().wait(for: [e], timeout: timeout) == .completed
     }
 }

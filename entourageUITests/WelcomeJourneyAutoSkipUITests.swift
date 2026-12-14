@@ -44,7 +44,7 @@ final class WelcomeJourneyAutoSkipUITests: UITestCase {
         waitForSkips(count: 4)
         XCTAssertEqual(skippedSteps().sorted(), allSteps.sorted())
         XCTAssertFalse(journey.card(.video).exists, "Le parcours doit disparaître une fois tout passé")
-        XCTAssertFalse(journey.successBanner.exists, "Pas de message de réussite : l'utilisateur n'a rien fait")
+        XCTAssertFalse(app.staticTexts["welcome_celebration_title"].exists, "Retrait automatique : pas de fenêtre de félicitations")
         screenshot("Après 14 jours : parcours masqué")
     }
 

@@ -43,6 +43,12 @@ final class StubBackend {
     /// Faux erreur serveur sur `POST users/onboarding_journey_hidden`.
     var failsJourneyHidden = false
     private var storedJourneyHidden = false
+    /// Parcours déjà masqué par l'utilisateur au lancement (backend qui porte l'état) : `UITEST_JOURNEY_HIDDEN=1`.
+    func presetJourneyHidden() {
+        lock.lock(); defer { lock.unlock() }
+        storedJourneyHidden = true
+        emitsOnboardingJourney = true
+    }
     /// Fausse erreur serveur sur `POST outings/701/chat_messages` (message de bienvenue après l'inscription) :
     /// `UITEST_EVENT_CHAT_FAILS=1`.
     var failsEventChatMessage = false
@@ -488,7 +494,9 @@ final class StubBackend {
         var detail: [String: Any] = [
             "id": id, "uuid": "uitest-outing-\(id)", "uuid_v2": "uitest-outing-\(id)", "status": "open",
             "title": "Café partagé du 11e", "description": "Un café pour se rencontrer, sans rien à préparer.",
-            "online": false, "members_count": variant == "full" ? 20 : 4, "member": isMember, "members": [Any](),
+            "online": false, "members_count": variant == "full" ? 20 : 4, "member": isMember,
+            // Participants sans photo : la ligne « 4 participants » affiche leurs initiales (EN-9906).
+            "members": [["id": 11, "display_name": "Alice M."], ["id": 12, "display_name": "Bob Durand"]],
             "interests": ["cuisine"],
             "author": ["id": isOrganizer ? 1 : 2, "display_name": isOrganizer ? "Camille T." : "Alex T."],
             "location": ["latitude": 48.8566, "longitude": 2.3522],

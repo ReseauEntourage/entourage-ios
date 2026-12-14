@@ -70,3 +70,26 @@ struct WelcomeJourneyHiddenFlag {
         defaults.removeObject(forKey: key(userId: userId))
     }
 }
+
+/// Fenêtre de félicitations (EN-9945) : affichée une seule fois par utilisateur. La clé est par identifiant utilisateur et
+/// n'est PAS effacée à la déconnexion (sinon la fenêtre reviendrait à la reconnexion). Le marquage « vue » se fait AVANT
+/// l'affichage pour qu'elle ne revienne pas si l'app est quittée pendant qu'elle est ouverte.
+struct WelcomeCelebrationFlag {
+
+    static func key(userId: String) -> String { "hasShownWelcomeCelebration.\(userId)" }
+
+    static func hasBeenShown(userId: String?, defaults: UserDefaults = .standard) -> Bool {
+        guard let userId = userId, !userId.isEmpty else { return false }
+        return defaults.bool(forKey: key(userId: userId))
+    }
+
+    static func markShown(userId: String?, defaults: UserDefaults = .standard) {
+        guard let userId = userId, !userId.isEmpty else { return }
+        defaults.set(true, forKey: key(userId: userId))
+    }
+
+    static func clear(userId: String?, defaults: UserDefaults = .standard) {
+        guard let userId = userId, !userId.isEmpty else { return }
+        defaults.removeObject(forKey: key(userId: userId))
+    }
+}

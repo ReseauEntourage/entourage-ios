@@ -100,7 +100,7 @@ struct AppState {
         UserDefaults.temporaryUser = nil
         UserDefaults.pushToken = nil
 
-        UserDefaults.standard.removeObject(forKey: "hasShownWelcomeCelebration")
+        // `hasShownWelcomeCelebration.<uuid>` n'est volontairement pas effacée : la fenêtre ne revient pas à la reconnexion.
         UserDefaults.standard.removeObject(forKey: "hasShownWelcomeNationalGroupSnackbar")
 
         if withKeychain {

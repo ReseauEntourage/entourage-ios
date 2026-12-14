@@ -109,6 +109,7 @@ enum UITestBootstrap {
         StubBackend.shared.failsNearbyOutings = env[nearbyFailsEnvKey] == "1"
         StubBackend.shared.includesCreateEventGuide = env[guideEnvKey] == "1"
         StubBackend.shared.eventDetailRole = env[eventRoleEnvKey] ?? "visitor"
+        if env["UITEST_JOURNEY_HIDDEN"] == "1" { StubBackend.shared.presetJourneyHidden() }
         StubBackend.shared.failsEventChatMessage = env[eventChatFailsEnvKey] == "1"
         StubBackend.shared.eventVariant = env[eventVariantEnvKey] ?? ""
         StubBackend.shared.failsEventJoin = env[eventJoinFailsEnvKey] == "1"
@@ -156,7 +157,11 @@ enum UITestBootstrap {
         // « Masquer le parcours » mémorise le masquage par utilisateur : sans ce reset, le scénario qui le masque
         // cache le parcours pour tous les lancements suivants (même faux utilisateur) sur ce simulateur.
         WelcomeJourneyHiddenFlag.clear(userId: user.uuid)
-        UserDefaults.standard.removeObject(forKey: "hasShownWelcomeCelebration")
+        // Reset au lancement (déterminisme des tests) : la clé est par utilisateur et survit à la déconnexion en réel.
+        // Exception : `-UITestKeepCelebrationFlag` simule une relance de l'app avec la fenêtre déjà vue.
+        if !ProcessInfo.processInfo.arguments.contains("-UITestKeepCelebrationFlag") {
+            WelcomeCelebrationFlag.clear(userId: user.uuid)
+        }
         UserDefaults.standard.removeObject(forKey: "hasShownWelcomeNationalGroupSnackbar")
 
         if let profile = onboardingProfile { prepareOnboarding(profile: profile, env: env) }

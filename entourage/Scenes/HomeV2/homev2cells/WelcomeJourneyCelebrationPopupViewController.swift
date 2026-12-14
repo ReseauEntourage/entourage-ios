@@ -1,15 +1,16 @@
 import UIKit
-import SwiftUI
-import Lottie
 
+/// Fenêtre de félicitations affichée une seule fois par utilisateur, quand les 4 étapes du parcours de bienvenue
+/// sont franchies (faites ou passées). Carte centrée par-dessus l'accueil assombri, photo en haut, confettis.
 class WelcomeJourneyCelebrationPopupViewController: UIViewController {
 
-    // UI Elements
     private let containerView = UIView()
-    private let animationView = LottieAnimationView()
+    private let photoView = UIImageView()
+    private let closeButton = UIButton(type: .custom)
     private let titleLabel = UILabel()
     private let descriptionLabel = UILabel()
-    private let ctaButton = UIButton(type: .system)
+    private let ctaButton = UIButton(type: .custom)
+    private var confettiLayer: CAEmitterLayer?
 
     var onDismiss: (() -> Void)?
 
@@ -19,47 +20,73 @@ class WelcomeJourneyCelebrationPopupViewController: UIViewController {
         setupConstraints()
     }
 
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        startConfettiIfAllowed()
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        ctaButton.layer.cornerRadius = ctaButton.bounds.height / 2
+        confettiLayer?.frame = view.bounds
+        confettiLayer?.emitterPosition = CGPoint(x: view.bounds.midX, y: -10)
+        confettiLayer?.emitterSize = CGSize(width: view.bounds.width, height: 1)
+    }
+
     private func setupView() {
         view.backgroundColor = UIColor.black.withAlphaComponent(0.6)
 
-        // Container
         containerView.backgroundColor = .white
         containerView.layer.cornerRadius = 24
+        containerView.clipsToBounds = true
         containerView.translatesAutoresizingMaskIntoConstraints = false
+        containerView.accessibilityViewIsModal = true
         view.addSubview(containerView)
 
-        // Star Icon
-        animationView.animation = LottieAnimation.named("congrat_short_anim 2")
-        animationView.contentMode = .scaleAspectFit
-        animationView.loopMode = .loop
-        animationView.translatesAutoresizingMaskIntoConstraints = false
-        containerView.addSubview(animationView)
-        animationView.play()
+        // Photo : bénévoles qui célèbrent, cadrée sur les visages (la photo d'origine est un plan large).
+        photoView.image = UIImage(named: "event_sheet_welcome")
+        photoView.contentMode = .scaleToFill
+        photoView.layer.contentsRect = CGRect(x: 0.1, y: 0.25, width: 0.85, height: 0.53)
+        photoView.clipsToBounds = true
+        photoView.isAccessibilityElement = true
+        photoView.accessibilityLabel = "home_v2_welcome_celebration_photo_desc".localized
+        photoView.accessibilityIdentifier = "welcome_celebration_photo"
+        photoView.translatesAutoresizingMaskIntoConstraints = false
+        containerView.addSubview(photoView)
 
-        // Title
+        closeButton.setImage(UIImage(systemName: "xmark", withConfiguration: UIImage.SymbolConfiguration(pointSize: 14, weight: .bold)), for: .normal)
+        closeButton.tintColor = UIColor.appGreyishBrown
+        closeButton.backgroundColor = UIColor.white.withAlphaComponent(0.92)
+        closeButton.layer.cornerRadius = 18
+        closeButton.accessibilityLabel = "close".localized
+        closeButton.accessibilityIdentifier = "welcome_celebration_close"
+        closeButton.addTarget(self, action: #selector(onCloseTap), for: .touchUpInside)
+        closeButton.translatesAutoresizingMaskIntoConstraints = false
+        containerView.addSubview(closeButton)
+
         titleLabel.text = "home_v2_welcome_celebration_title".localized
-        titleLabel.setFontTitle(size: 18)
-        titleLabel.textColor = UIColor.black
+        titleLabel.setFontTitle(size: 22)
+        titleLabel.textColor = UIColor.appGreyishBrown
         titleLabel.textAlignment = .center
         titleLabel.numberOfLines = 0
+        titleLabel.accessibilityTraits = .header
+        titleLabel.accessibilityIdentifier = "welcome_celebration_title"
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
         containerView.addSubview(titleLabel)
 
-        // Description
         descriptionLabel.text = "home_v2_welcome_celebration_desc".localized
-        descriptionLabel.font = .systemFont(ofSize: 15, weight: .regular)
-        descriptionLabel.textColor = UIColor.gray
+        descriptionLabel.setFontBody(size: 15)
+        descriptionLabel.textColor = UIColor.appGreyishBrown
         descriptionLabel.textAlignment = .center
         descriptionLabel.numberOfLines = 0
         descriptionLabel.translatesAutoresizingMaskIntoConstraints = false
         containerView.addSubview(descriptionLabel)
 
-        // CTA Button
         ctaButton.setTitle("home_v2_welcome_celebration_btn".localized, for: .normal)
-        ctaButton.titleLabel?.font = .systemFont(ofSize: 15, weight: .bold)
+        ctaButton.titleLabel?.font = UIFont(name: "Quicksand-Bold", size: 16) ?? .boldSystemFont(ofSize: 16)
         ctaButton.setTitleColor(.white, for: .normal)
-        ctaButton.backgroundColor = UIColor(named: "orange_app")
-        ctaButton.layer.cornerRadius = 24
+        ctaButton.backgroundColor = UIColor.appOrange
+        ctaButton.accessibilityIdentifier = "welcome_celebration_cta"
         ctaButton.addTarget(self, action: #selector(onCtaTap), for: .touchUpInside)
         ctaButton.translatesAutoresizingMaskIntoConstraints = false
         containerView.addSubview(ctaButton)
@@ -68,23 +95,28 @@ class WelcomeJourneyCelebrationPopupViewController: UIViewController {
     private func setupConstraints() {
         NSLayoutConstraint.activate([
             containerView.centerYAnchor.constraint(equalTo: view.centerYAnchor),
-            containerView.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 40),
-            containerView.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -40),
+            containerView.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 32),
+            containerView.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -32),
 
-            animationView.topAnchor.constraint(equalTo: containerView.topAnchor, constant: 32),
-            animationView.centerXAnchor.constraint(equalTo: containerView.centerXAnchor),
-            animationView.widthAnchor.constraint(equalToConstant: 80),
-            animationView.heightAnchor.constraint(equalToConstant: 80),
+            photoView.topAnchor.constraint(equalTo: containerView.topAnchor),
+            photoView.leadingAnchor.constraint(equalTo: containerView.leadingAnchor),
+            photoView.trailingAnchor.constraint(equalTo: containerView.trailingAnchor),
+            photoView.heightAnchor.constraint(equalTo: photoView.widthAnchor, multiplier: 0.58),
 
-            titleLabel.topAnchor.constraint(equalTo: animationView.bottomAnchor, constant: 24),
+            closeButton.topAnchor.constraint(equalTo: containerView.topAnchor, constant: 12),
+            closeButton.trailingAnchor.constraint(equalTo: containerView.trailingAnchor, constant: -12),
+            closeButton.widthAnchor.constraint(equalToConstant: 36),
+            closeButton.heightAnchor.constraint(equalToConstant: 36),
+
+            titleLabel.topAnchor.constraint(equalTo: photoView.bottomAnchor, constant: 24),
             titleLabel.leadingAnchor.constraint(equalTo: containerView.leadingAnchor, constant: 24),
             titleLabel.trailingAnchor.constraint(equalTo: containerView.trailingAnchor, constant: -24),
 
-            descriptionLabel.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 16),
+            descriptionLabel.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 12),
             descriptionLabel.leadingAnchor.constraint(equalTo: containerView.leadingAnchor, constant: 24),
             descriptionLabel.trailingAnchor.constraint(equalTo: containerView.trailingAnchor, constant: -24),
 
-            ctaButton.topAnchor.constraint(equalTo: descriptionLabel.bottomAnchor, constant: 32),
+            ctaButton.topAnchor.constraint(equalTo: descriptionLabel.bottomAnchor, constant: 24),
             ctaButton.leadingAnchor.constraint(equalTo: containerView.leadingAnchor, constant: 24),
             ctaButton.trailingAnchor.constraint(equalTo: containerView.trailingAnchor, constant: -24),
             ctaButton.heightAnchor.constraint(equalToConstant: 50),
@@ -92,7 +124,78 @@ class WelcomeJourneyCelebrationPopupViewController: UIViewController {
         ])
     }
 
-    @objc private func onCtaTap() {
+    // MARK: - Confettis
+
+    private var reduceMotion: Bool {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-UITestReduceMotion") { return true }
+        #endif
+        return UIAccessibility.isReduceMotionEnabled
+    }
+
+    /// Confettis qui tombent par-dessus l'écran à l'ouverture. Aucune animation si « Réduire les animations » est actif.
+    private func startConfettiIfAllowed() {
+        #if DEBUG
+        addUITestMarker()
+        #endif
+        guard !reduceMotion, confettiLayer == nil else { return }
+        let colors: [UIColor] = [UIColor.appOrange, .systemYellow, .systemGreen, .systemPink, .systemBlue]
+        let emitter = CAEmitterLayer()
+        emitter.emitterShape = .line
+        emitter.frame = view.bounds
+        emitter.emitterPosition = CGPoint(x: view.bounds.midX, y: -10)
+        emitter.emitterSize = CGSize(width: view.bounds.width, height: 1)
+        emitter.emitterCells = colors.map { color in
+            let cell = CAEmitterCell()
+            cell.contents = Self.confettiImage(color: color).cgImage
+            cell.birthRate = 5
+            cell.lifetime = 6
+            cell.velocity = 220
+            cell.velocityRange = 80
+            cell.emissionLongitude = .pi
+            cell.emissionRange = .pi / 5
+            cell.spin = 3
+            cell.spinRange = 4
+            cell.scale = 0.6
+            cell.scaleRange = 0.3
+            cell.yAcceleration = 120
+            return cell
+        }
+        view.layer.addSublayer(emitter)
+        confettiLayer = emitter
+        // On arrête d'émettre après ~2,5 s : les derniers confettis finissent de tomber.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak emitter] in
+            emitter?.birthRate = 0
+        }
+    }
+
+    #if DEBUG
+    /// Repère invisible pour les tests UI : indique si les confettis sont lancés (« confetti ») ou non (« still »).
+    private func addUITestMarker() {
+        let marker = UIView(frame: CGRect(x: 0, y: 0, width: 1, height: 1))
+        marker.isAccessibilityElement = true
+        marker.accessibilityIdentifier = "welcome_celebration_confetti"
+        marker.accessibilityValue = reduceMotion ? "still" : "confetti"
+        view.addSubview(marker)
+    }
+    #endif
+
+    private static func confettiImage(color: UIColor) -> UIImage {
+        let size = CGSize(width: 10, height: 6)
+        return UIGraphicsImageRenderer(size: size).image { _ in
+            color.setFill()
+            UIBezierPath(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: 1).fill()
+        }
+    }
+
+    // MARK: - Fermeture
+
+    @objc private func onCtaTap() { close() }
+    @objc private func onCloseTap() { close() }
+
+    private func close() {
+        confettiLayer?.removeFromSuperlayer()
+        confettiLayer = nil
         dismiss(animated: true) { [weak self] in
             self?.onDismiss?()
         }
