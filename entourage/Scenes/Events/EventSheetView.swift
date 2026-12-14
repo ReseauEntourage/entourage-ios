@@ -318,7 +318,6 @@ struct EventSheetView: View {
         .padding(.horizontal, 20)
         .padding(.top, 12)
         .padding(.bottom, 12)
-        .background(pageBackground)
     }
 }
 
