@@ -60,18 +60,28 @@ struct WelcomeJourneyScreen {
     /// Fait défiler l'accueil (vers le haut) et le carrousel (de côté) jusqu'à ce que l'élément soit touchable.
     func scrollTo(_ target: XCUIElement, maxSwipes: Int = 14) {
         var swipes = 0
-        let windowWidth = app.windows.firstMatch.frame.width
+        let window = app.windows.firstMatch.frame
         while !(isInsideWindow(target) && target.isHittable) && swipes < maxSwipes {
-            let carouselVisible = carousel.exists && carousel.frame.minY >= 0 && carousel.frame.maxY <= app.windows.firstMatch.frame.height
-            if target.exists, carouselVisible, target.frame.maxX > windowWidth {
-                carousel.swipeLeft()
+            // Carrousel au moins en partie visible (avec une police agrandie il peut être plus haut que l'écran).
+            let carouselVisible = carousel.exists && carousel.frame.maxY > 60 && carousel.frame.minY < window.height - 60
+            if target.exists, carouselVisible, target.frame.maxX > window.width {
+                swipeCarousel(left: true, window: window)
             } else if target.exists, carouselVisible, target.frame.minX < 0 {
-                carousel.swipeRight()
+                swipeCarousel(left: false, window: window)
             } else {
                 app.swipeUp()
             }
             swipes += 1
         }
+    }
+
+    /// Défile le carrousel horizontalement, au milieu de sa partie visible à l'écran.
+    private func swipeCarousel(left: Bool, window: CGRect) {
+        let top = max(carousel.frame.minY, 0), bottom = min(carousel.frame.maxY, window.height)
+        let y = (top + bottom) / 2
+        let from = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: window.width * (left ? 0.85 : 0.15), dy: y))
+        let to = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: window.width * (left ? 0.15 : 0.85), dy: y))
+        from.press(forDuration: 0.05, thenDragTo: to)
     }
 
     /// Attend qu'une carte atteigne l'état attendu.
