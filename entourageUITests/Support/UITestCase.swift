@@ -92,6 +92,9 @@ class UITestCase: XCTestCase {
             app.launchEnvironment["UITEST_SUGGESTIONS"] = scenario
         }
         app.launchEnvironment["UITEST_REQUEST_LOG"] = requestLogURL.path
+        // Par défaut la fenêtre de félicitations (EN-9945) est déjà « vue » : un scénario qui masque le parcours en
+        // terminant toutes les étapes ne doit pas être recouvert. Les scénarios EN-9945 passent UITEST_CELEBRATION_SEEN=0.
+        app.launchEnvironment["UITEST_CELEBRATION_SEEN"] = "1"
         environment.forEach { app.launchEnvironment[$0.key] = $0.value }
         app.launch()
     }

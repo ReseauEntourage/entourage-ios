@@ -162,6 +162,7 @@ enum UITestBootstrap {
         if !ProcessInfo.processInfo.arguments.contains("-UITestKeepCelebrationFlag") {
             WelcomeCelebrationFlag.clear(userId: user.uuid)
         }
+        if env["UITEST_CELEBRATION_SEEN"] == "1" { WelcomeCelebrationFlag.markShown(userId: user.uuid) }
         UserDefaults.standard.removeObject(forKey: "hasShownWelcomeNationalGroupSnackbar")
 
         if let profile = onboardingProfile { prepareOnboarding(profile: profile, env: env) }
