@@ -104,4 +104,25 @@ final class HomeMyEventCardViewTests: XCTestCase {
         XCTAssertEqual(card.bounds.width, 290, accuracy: 0.5)
         XCTAssertTrue(card.accessibilityLabel?.hasPrefix("home_my_events_badge_a11y".localized) ?? false, "VoiceOver annonce l'inscription")
     }
+
+    /// EN-9939 : photo pleine hauteur de 90 pt collée à gauche, cadre beige de 1 pt, coins arrondis, sans ombre.
+    func testCardHasAFullHeight90ptPhotoABeigeBorderRoundedCornersAndNoShadow() throws {
+        let (card, _) = try layout(try makeEvent(title: "Café"))
+        let frame = try XCTUnwrap(card.subviews.first, "Cadre de la carte")
+        XCTAssertEqual(frame.layer.borderWidth, 1)
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0
+        UIColor(cgColor: frame.layer.borderColor ?? UIColor.clear.cgColor).getRed(&red, green: &green, blue: &blue, alpha: nil)
+        XCTAssertEqual([red, green, blue].map { Int(($0 * 255).rounded()) }, [0xFF, 0xEA, 0xDC], "Cadre beige")
+        XCTAssertEqual(frame.layer.cornerRadius, 15)
+        XCTAssertTrue(frame.clipsToBounds, "Photo rognée aux coins arrondis")
+        XCTAssertEqual(card.layer.shadowOpacity, 0, "Pas d'ombre")
+        XCTAssertEqual(frame.layer.shadowOpacity, 0, "Pas d'ombre")
+
+        let photo = try XCTUnwrap(frame.subviews.first(where: { $0 is UIImageView }), "Photo")
+        XCTAssertEqual(photo.center.x - photo.bounds.width / 2, 0, accuracy: 0.5, "Collée à gauche")
+        XCTAssertEqual(photo.bounds.width, 90, accuracy: 0.5)
+        card.layoutIfNeeded(); frame.layoutIfNeeded()
+        XCTAssertEqual(photo.bounds.height, frame.bounds.height, accuracy: 0.5, "Pleine hauteur")
+        XCTAssertEqual(photo.bounds.height, card.bounds.height, accuracy: 0.5, "Pleine hauteur de la carte")
+    }
 }

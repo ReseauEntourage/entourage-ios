@@ -65,6 +65,8 @@ final class HomeRefonteUITests: UITestCase {
         scrollToVisible(contentsTitle)
         let title = contentsTitle.frame
         let button = seeAllContents.frame
+        XCTAssertGreaterThanOrEqual(button.height, 44, "« Voir tout » : zone tactile d'au moins 44 pt de haut")
+        XCTAssertGreaterThanOrEqual(button.width, 44, "« Voir tout » : zone tactile d'au moins 44 pt de large")
         XCTAssertGreaterThan(button.minX, title.midX, "« Voir tout » est à droite du titre")
         XCTAssertLessThan(abs(button.midY - title.midY), 12, "« Voir tout » est sur la ligne du titre")
         XCTAssertGreaterThanOrEqual(button.height, 44, "Zone tactile d'au moins 44 pt")

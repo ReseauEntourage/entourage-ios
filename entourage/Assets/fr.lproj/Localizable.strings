@@ -2081,6 +2081,7 @@ Choisissez un sujet pour démarrer.";
 "home_v2_welcome_progress" = "%d étape(s) sur %d complétée(s)";
 "home_v2_welcome_progress_one" = "%d étape faite sur %d";
 "home_v2_welcome_progress_other" = "%d étapes faites sur %d";
+"home_v2_welcome_step_number" = "Étape %d";
 "home_v2_welcome_more" = "Plus d'options";
 "home_v2_welcome_hide_menu" = "Masquer le parcours";
 "home_v2_welcome_hide_title" = "Souhaitez-vous masquer le parcours de bienvenue ?";

@@ -191,6 +191,9 @@ final class HomeMyEventCardView: UIControl {
         let config = UIImage.SymbolConfiguration(pointSize: 34, weight: .regular)
         return UIImage(systemName: "calendar", withConfiguration: config)?
             .withTintColor(MyEventsStyle.orange.withAlphaComponent(0.7), renderingMode: .alwaysOriginal)
+            // Les pictogrammes SF Symbols ont des marges d'alignement : sans cela, la vue de la photo était rétrécie
+            // de ~3 pt en haut et en bas et ne touchait plus le cadre (la photo doit remplir toute la hauteur).
+            .withAlignmentRectInsets(.zero)
     }
 
     private static func detailLabel(_ text: String) -> UILabel {

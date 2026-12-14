@@ -265,4 +265,30 @@ final class WelcomeJourneyViewModelTests: XCTestCase {
         XCTAssertEqual(current.markingSkipped(step: "papotages").steps?["papotages"], "skipped")
         XCTAssertNil(journey().markingSkipped(step: "papotages").steps)
     }
+
+    // MARK: - Boutons et compteur (EN-9938)
+
+    func testOnlyTheFirstStepToDoGetsTheFilledButton() {
+        let viewModel = makeViewModel(events: [Event.video, "onboarding.neighborhood.national_skipped"])
+
+        // `nextStepType` (bouton plein) est la première étape à faire ; les autres étapes à faire ont un bouton en contour.
+        XCTAssertEqual(viewModel.nextStepType, .webinar)
+        XCTAssertEqual(viewModel.pendingStepTypes, [.webinar, .papotages])
+    }
+
+    func testProgressCounterIsPluralizedAndCountsOnlyDoneSteps() {
+        func text(_ key: String, _ count: Int) -> String { String(format: key.localized, count, 4) }
+        let one = "home_v2_welcome_progress_one", other = "home_v2_welcome_progress_other"
+        XCTAssertEqual(makeViewModel(events: []).progressText, text(one, 0), "Singulier pour 0")
+        XCTAssertEqual(makeViewModel(events: [Event.video]).progressText, text(one, 1), "Singulier pour 1")
+        XCTAssertEqual(makeViewModel(events: [Event.video, Event.national]).progressText, text(other, 2), "Pluriel dès 2")
+        // Une étape passée ne compte pas (comme la capsule, qui reste vide).
+        XCTAssertEqual(makeViewModel(events: [Event.video, "onboarding.neighborhood.national_skipped"]).progressText, text(one, 1))
+    }
+
+    func testEveryStepHasItsNumberWhateverItsState() {
+        let viewModel = makeViewModel(events: [Event.video, "onboarding.neighborhood.national_skipped"])
+
+        XCTAssertEqual(viewModel.steps.map(\.numberText), (1...4).map { String(format: "home_v2_welcome_step_number".localized, $0) })
+    }
 }

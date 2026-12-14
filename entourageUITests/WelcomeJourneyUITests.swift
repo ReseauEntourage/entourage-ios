@@ -61,6 +61,56 @@ final class WelcomeJourneyUITests: UITestCase {
         screenshot("Une étape faite, une passée")
     }
 
+    // MARK: - EN-9938 : compteur visible et numéro d'étape
+
+    /// Compteur visible à droite des capsules, pluralisé (singulier pour 0 et 1, pluriel dès 2), qui compte les étapes faites.
+    func testEN9938_progressCounterIsVisibleAndPluralized() {
+        let expected: [([String], String)] = [
+            ([], "0 étape faite sur 4"),
+            (["onboarding.resource.welcome_watched"], "1 étape faite sur 4"),
+            (["onboarding.resource.welcome_watched", "onboarding.neighborhood.national"], "2 étapes faites sur 4")
+        ]
+        for (events, label) in expected {
+            launchApp(events: events)
+            XCTAssertTrue(journey.waitUntilVisible())
+            XCTAssertEqual(journey.progress.label, label)
+            XCTAssertTrue(journey.progress.isHittable || journey.progress.exists, "Compteur visible")
+            let frame = journey.progress.frame
+            XCTAssertGreaterThan(frame.maxX, app.frame.width * 0.6, "Compteur à droite des capsules")
+            XCTAssertLessThan(frame.maxX, app.frame.width + 1, "Compteur dans l'écran")
+            XCTAssertFalse(app.staticTexts["étape(s)"].exists, "Jamais « étape(s) »")
+            screenshot("Compteur : \(label)")
+            app.terminate()
+        }
+    }
+
+    /// « Étape 1 » à « Étape 4 » au-dessus du titre des 4 cartes, y compris terminée et passée ; « Passer » sur la ligne du bouton.
+    func testEN9938_everyCardShowsItsStepNumberAndTheCardLayoutFollowsTheMockup() {
+        launchApp(events: ["onboarding.resource.welcome_watched", "onboarding.neighborhood.national_skipped"])
+        XCTAssertTrue(journey.waitUntilVisible())
+
+        XCTAssertEqual(journey.state(of: .video), .done)
+        XCTAssertEqual(journey.state(of: .national), .skipped)
+        for (index, step) in WelcomeJourneyScreen.Step.allCases.enumerated() {
+            XCTAssertEqual(journey.stepNumber(step).label, "Étape \(index + 1)", "Numéro de la carte \(step)")
+            XCTAssertLessThan(journey.stepNumber(step).frame.minY, journey.card(step).frame.minY + 40, "Numéro en haut de la carte")
+        }
+        // Terminée : coche + « Terminé » + aucun bouton.
+        XCTAssertTrue(journey.card(.video).staticTexts["Terminé"].exists, "Pastille « Terminé »")
+        XCTAssertFalse(journey.ctaButton(.video).exists)
+        XCTAssertFalse(journey.skipButton(.video).exists)
+        // Carte compacte (environ 150 pt, jusqu'à 190 pt avec un titre sur 2 lignes et le numéro d'étape).
+        let height = journey.card(.webinar).frame.height
+        XCTAssertLessThanOrEqual(height, 190)
+        XCTAssertGreaterThanOrEqual(height, 120)
+        // « Passer » sur la même ligne que le bouton d'action, à sa droite (étape à faire visible : il faut peut-être défiler).
+        journey.scrollTo(journey.ctaButton(.webinar))
+        let cta = journey.ctaButton(.webinar).frame, skip = journey.skipButton(.webinar).frame
+        XCTAssertLessThan(abs(cta.midY - skip.midY), 6, "« Passer » sur la même ligne que le bouton")
+        XCTAssertGreaterThan(skip.minX, cta.maxX - 1, "« Passer » à droite du bouton")
+        screenshot("Numéros d'étape sur les 4 cartes")
+    }
+
     // MARK: - « Passer » : une étape = un scénario
 
     func testSkipVideoStep() { assertSkipping(.video) }

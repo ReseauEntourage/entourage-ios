@@ -24,6 +24,8 @@ struct WelcomeJourneyScreen {
     func card(_ step: Step) -> XCUIElement { element("welcome_step_\(step.rawValue)") }
     func ctaButton(_ step: Step) -> XCUIElement { app.buttons["welcome_step_\(step.rawValue)_cta"] }
     func skipButton(_ step: Step) -> XCUIElement { app.buttons["welcome_step_\(step.rawValue)_skip"] }
+    /// « Étape N » au-dessus du titre de la carte (affiché quel que soit l'état de l'étape).
+    func stepNumber(_ step: Step) -> XCUIElement { app.staticTexts["welcome_step_\(step.rawValue)_number"] }
     func redoButton(_ step: Step) -> XCUIElement { app.buttons["welcome_step_\(step.rawValue)_redo"] }
 
     /// Barres de progression (une par étape) : le label est lu par VoiceOver, ex. « 1 étape faite sur 4 ».

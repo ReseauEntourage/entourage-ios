@@ -64,6 +64,12 @@ struct WelcomeJourneyStep {
     let buttonTitle: String
     let iconName: String
     var state: WelcomeJourneyStepState = .active
+
+    /// « Étape 1 » à « Étape 4 », affiché au-dessus du titre quel que soit l'état de l'étape.
+    var numberText: String {
+        let number = (WelcomeJourneyStepType.allCases.firstIndex(of: type) ?? 0) + 1
+        return String(format: "home_v2_welcome_step_number".localized, number)
+    }
 }
 
 class WelcomeJourneyViewModel: ObservableObject {
@@ -249,19 +255,28 @@ struct HomeWelcomeJourneyView: View {
                 }
                 .padding(.horizontal, 16)
 
-                // Progression : une barre par étape, remplie seulement quand l'étape est faite (jamais si passée)
-                HStack(spacing: 6) {
-                    ForEach(viewModel.steps.indices, id: \.self) { index in
-                        Capsule()
-                            .fill(viewModel.steps[index].state == .completed ? Color("orange_app") : Color("orange_light_a50").opacity(0.5))
-                            .frame(height: 6)
+                // Progression : une barre par étape, remplie seulement quand l'étape est faite (jamais si passée),
+                // et le compteur visible à droite (« 1 étape faite sur 4 ») qui compte les mêmes étapes.
+                HStack(spacing: 10) {
+                    HStack(spacing: 6) {
+                        ForEach(viewModel.steps.indices, id: \.self) { index in
+                            Capsule()
+                                .fill(viewModel.steps[index].state == .completed ? Color("orange_app") : Color("orange_light_a50").opacity(0.5))
+                                .frame(height: 6)
+                        }
                     }
+                    .accessibilityHidden(true)
+
+                    Text(viewModel.progressText)
+                        .font(WelcomeFont.nunito(12, bold: true, .caption1))
+                        .foregroundColor(Color("orange_app"))
+                        .lineLimit(2)
+                        .multilineTextAlignment(.trailing)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("welcome_journey_progress")
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 4)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(viewModel.progressText)
-                .accessibilityIdentifier("welcome_journey_progress")
 
                 // Microcopy
                 Text(viewModel.microcopy)
@@ -335,12 +350,18 @@ struct WelcomeJourneyStepView: View {
     }
 
     private var titleText: some View {
-        Text(step.title)
-            .font(WelcomeFont.quicksand(14, .subheadline))
-            .foregroundColor(titleColor)
-            .multilineTextAlignment(.leading)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.top, 6)
+        VStack(alignment: .leading, spacing: 0) {
+            Text(step.numberText)
+                .font(WelcomeFont.nunito(11, bold: true, .caption2))
+                .foregroundColor(Color.gray)
+                .accessibilityIdentifier("\(id)_number")
+            Text(step.title)
+                .font(WelcomeFont.quicksand(14, .subheadline))
+                .foregroundColor(titleColor)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.top, 2)
     }
 
     /// Icône, titre et état : l'état à droite du titre, ou dessous quand la police du système est très agrandie.

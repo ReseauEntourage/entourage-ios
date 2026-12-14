@@ -1689,6 +1689,7 @@ Alegeți un subiect pentru a începe.";
 "home_v2_welcome_progress" = "%d out of %d step(s) completed";
 "home_v2_welcome_progress_one" = "%d step done out of %d";
 "home_v2_welcome_progress_other" = "%d steps done out of %d";
+"home_v2_welcome_step_number" = "Step %d";
 "home_v2_welcome_more" = "More options";
 "home_v2_welcome_hide_menu" = "Hide the journey";
 "home_v2_welcome_hide_title" = "Do you want to hide the welcome journey?";

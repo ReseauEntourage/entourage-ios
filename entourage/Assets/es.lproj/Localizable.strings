@@ -3207,6 +3207,7 @@ Il semble qu'elle n'ait pas sa place sur le réseau,\nmais vous pouvez toujours 
 "home_v2_welcome_progress" = "%d out of %d step(s) completed";
 "home_v2_welcome_progress_one" = "%d paso completado de %d";
 "home_v2_welcome_progress_other" = "%d pasos completados de %d";
+"home_v2_welcome_step_number" = "Paso %d";
 "home_v2_welcome_more" = "Más opciones";
 "home_v2_welcome_hide_menu" = "Ocultar el recorrido";
 "home_v2_welcome_hide_title" = "¿Quieres ocultar el recorrido de bienvenida?";
