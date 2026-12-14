@@ -39,6 +39,7 @@
                                 <rect key="frame" x="0.0" y="0.0" width="90" height="110"/>
                                 <constraints>
                                     <constraint firstAttribute="width" constant="90" id="khV-wV-Thm"/>
+                                    <constraint firstAttribute="height" constant="90" id="sq-90-01"/>
                                 </constraints>
                                 <userDefinedRuntimeAttributes>
                                     <userDefinedRuntimeAttribute type="number" keyPath="cradius">
@@ -87,8 +88,8 @@ Label</string>
                             <constraint firstItem="EUc-UL-CfJ" firstAttribute="leading" secondItem="qh8-87-aLP" secondAttribute="trailing" constant="10" id="K4k-EH-Rz3"/>
                             <constraint firstItem="paw-8t-e1g" firstAttribute="top" secondItem="WBt-j9-VNQ" secondAttribute="bottom" constant="5" id="Oec-sf-sCu"/>
                             <constraint firstItem="paw-8t-e1g" firstAttribute="leading" secondItem="qh8-87-aLP" secondAttribute="trailing" constant="10" id="a7G-KM-YJ5"/>
-                            <constraint firstAttribute="bottom" secondItem="qh8-87-aLP" secondAttribute="bottom" id="gIN-l7-KuO"/>
-                            <constraint firstAttribute="height" constant="110" id="nOk-3T-dMm"/>
+                            <constraint firstAttribute="bottom" secondItem="qh8-87-aLP" secondAttribute="bottom" priority="750" id="gIN-l7-KuO"/>
+                            <constraint firstAttribute="bottom" relation="greaterThanOrEqual" secondItem="paw-8t-e1g" secondAttribute="bottom" constant="12" id="tTb-01"/>
                             <constraint firstItem="pnT-2M-wbY" firstAttribute="top" secondItem="j9s-mI-cKx" secondAttribute="top" constant="10" id="nVV-4C-9HW"/>
                             <constraint firstAttribute="trailing" secondItem="EUc-UL-CfJ" secondAttribute="trailing" constant="10" id="ndW-lH-IMA"/>
                             <constraint firstItem="qh8-87-aLP" firstAttribute="leading" secondItem="j9s-mI-cKx" secondAttribute="leading" id="opz-KA-00M"/>
