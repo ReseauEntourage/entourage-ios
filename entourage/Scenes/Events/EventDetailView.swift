@@ -221,12 +221,25 @@ struct EventDetailView: View {
             Button(action: model.actions.showMembers) {
                 HStack(spacing: 12) {
                     HStack(spacing: -8) {
-                        ForEach(Array(model.memberAvatarURLs.enumerated()), id: \.offset) { _, url in
-                            ProfileImageView(urlString: url, size: CGSize(width: 28, height: 28))
-                                .frame(width: 28, height: 28)
+                        ForEach(Array(model.memberAvatars.enumerated()), id: \.offset) { _, avatar in
+                            if let url = avatar.url {
+                                ProfileImageView(urlString: url, size: CGSize(width: 28, height: 28))
+                                    .frame(width: 28, height: 28)
+                            } else {
+                                // Sans photo : les initiales du participant, pas une pastille vide.
+                                Text(avatar.initials.isEmpty ? "?" : avatar.initials)
+                                    .font(EventDetailStyle.quicksandBold(11))
+                                    .foregroundColor(Color(eventHex: "#C2410C"))
+                                    .frame(width: 28, height: 28)
+                                    .background(Circle().fill(Color(eventHex: "#FFEADC")))
+                                    .overlay(Circle().stroke(Color.white, lineWidth: 1))
+                                    .accessibilityHidden(true)
+                            }
                         }
                     }
-                    Text("···").font(EventDetailStyle.nunitoBold(15)).kerning(1)
+                    if model.hasMoreMembersThanAvatars {
+                        Text("···").font(EventDetailStyle.nunitoBold(15)).kerning(1).accessibilityHidden(true)
+                    }
                     Text(model.membersText).font(EventDetailStyle.nunito(15))
                 }
                 .foregroundColor(EventDetailStyle.ink)

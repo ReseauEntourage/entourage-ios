@@ -105,9 +105,17 @@ final class EventDetailViewModel: ObservableObject {
         return String(format: key.localized, count)
     }
 
-    var memberAvatarURLs: [String?] {
-        (event?.members ?? []).prefix(3).map { $0.imageUrl }
+    /// Pastilles des participants (3 au plus) : la photo, ou les initiales du participant quand il n'en a pas.
+    struct MemberAvatar { let url: String?; let initials: String }
+
+    var memberAvatars: [MemberAvatar] {
+        (event?.members ?? []).prefix(3).map {
+            MemberAvatar(url: ($0.imageUrl?.isEmpty == false) ? $0.imageUrl : nil, initials: Self.initials(of: $0.username ?? ""))
+        }
     }
+
+    /// Des participants ne sont pas représentés par une pastille : on l'indique par « ··· ».
+    var hasMoreMembersThanAvatars: Bool { !memberAvatars.isEmpty && (event?.membersCount ?? 0) > memberAvatars.count }
 
     var dateText: String { event?.startDateNameFormatted ?? "" }
 

@@ -291,6 +291,17 @@ final class EN9906EventPageUITests: EventJourneyUITestCase {
         screenshot("Bon à savoir")
     }
 
+    /// Recette P11 / P12 : « Samedi 15 juin » (mois en minuscules) et des initiales à la place des pastilles vides.
+    func testEN9906_N7_dateHasALowercaseMonthAndMembersShowInitials() {
+        openEvent(role: "visitor")
+        XCTAssertFalse(labels(containing: "Samedi 15 juin").isEmpty, "Date au format « Samedi 15 juin »")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Juin'")).allElementsBoundByIndex.isEmpty,
+                      "Pas de majuscule au mois")
+        XCTAssertFalse(labels(containing: "4 participants").isEmpty, "Ligne des participants")
+        // Les initiales (AM, BD) sont masquées à VoiceOver : on les juge sur la capture.
+        screenshot("Date et participants", settle: 0.5)
+    }
+
     /// Spec : « dans ce bloc, sous les engagements, un bandeau « Première fois ? » », puis « Contacter l'organisateur ».
     func testEN9906_N5_firstTimeBannerIsBelowTheThreeGuarantees() {
         openEvent(role: "visitor")

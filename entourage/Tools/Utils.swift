@@ -354,7 +354,8 @@ import UIKit
         dayNumFormatter.dateFormat = "d"
 
         let dayStr = dayFormatter.string(from: date).capitalized
-        let monthStr = monthFormatter.string(from: date).capitalized
+        // Jour de la semaine en capitale, mois en minuscules : « Samedi 15 juin » (EN-9906).
+        let monthStr = monthFormatter.string(from: date).lowercased()
         let dayNum = dayNumFormatter.string(from: date)
 
         return "\(dayStr) \(dayNum) \(monthStr)"
