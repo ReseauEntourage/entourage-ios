@@ -302,7 +302,8 @@ final class HomeMyEventsCell: UITableViewCell {
 
         let stack = UIStackView(arrangedSubviews: [titleContainer, ui_content])
         stack.axis = .vertical
-        stack.spacing = 8
+        // Les cartes ont déjà 6 pt de marge : 4 + 6 donnent l'écart titre-cartes des autres sections (~10 pt).
+        stack.spacing = 4
         stack.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(stack)
         NSLayoutConstraint.activate([
