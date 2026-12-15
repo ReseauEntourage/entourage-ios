@@ -283,9 +283,11 @@ struct HomeWelcomeJourneyView: View {
                     .font(WelcomeFont.nunito(13, .footnote))
                     .foregroundColor(Color.gray)
                     .padding(.horizontal, 16)
+                    // Rapproche le texte des cartes (le VStack parent met 10 pt entre ses éléments).
+                    .padding(.bottom, -6)
 
-                // Carrousel : une carte par étape, toutes accessibles dans l'ordre souhaité. Chaque carte a la
-                // hauteur de son contenu (elle grandit avec la police), alignée en haut.
+                // Carrousel : une carte par étape, toutes accessibles dans l'ordre souhaité. Toutes les cartes ont la
+                // même hauteur (celle de la plus haute, qui grandit avec la police), contenu aligné en haut.
                 WelcomeCarouselScroll {
                     HStack(alignment: .top, spacing: 12) {
                         ForEach(viewModel.steps.indices, id: \.self) { index in
@@ -299,6 +301,8 @@ struct HomeWelcomeJourneyView: View {
                             .frame(width: Self.cardWidth)
                         }
                     }
+                    // Toutes les cartes prennent la hauteur de la plus haute, quel que soit leur état.
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.vertical, 2)
                 }
                 .padding(.bottom, 16)
@@ -450,8 +454,9 @@ struct WelcomeJourneyStepView: View {
                 }
             }
         }
+        // La carte s'étire à la hauteur imposée par le carrousel : même hauteur pour « Terminé », « Passée » et « À faire ».
+        .frame(maxHeight: .infinity, alignment: .top)
         .padding(12)
-        // Hauteur au contenu : une carte « Terminé » ou « Passée » (sans bouton) est plus basse que celle d'une étape à faire.
         .background(cardBackground)
         .cornerRadius(14)
         .overlay(

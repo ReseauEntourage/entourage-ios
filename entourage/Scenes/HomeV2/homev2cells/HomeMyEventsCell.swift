@@ -37,6 +37,8 @@ final class HomeMyEventCardView: UIControl {
 
     private static let cardWidth: CGFloat = 290
     private static let imageWidth: CGFloat = 90
+    /// Même hauteur pour toutes les cartes, avec ou sans la pastille « Inscrit ».
+    private static let cardMinHeight: CGFloat = 140
 
     /// Même règle de lieu que `HomeCellEvent` (dernier élément de l'adresse) ; « En visio » pour un événement en ligne.
     static func placeText(for event: EntourageEvent) -> String {
@@ -137,11 +139,11 @@ final class HomeMyEventCardView: UIControl {
             texts.bottomAnchor.constraint(lessThanOrEqualTo: textContainer.bottomAnchor, constant: -12),
             texts.leadingAnchor.constraint(equalTo: textContainer.leadingAnchor, constant: 12),
             texts.trailingAnchor.constraint(equalTo: textContainer.trailingAnchor, constant: -12),
-            heightAnchor.constraint(greaterThanOrEqualToConstant: 110)
+            heightAnchor.constraint(greaterThanOrEqualToConstant: Self.cardMinHeight)
         ])
         // La photo ne décide pas de la hauteur : sans contrainte qui s'y oppose, la résolution d'Auto Layout (iOS 26)
-        // retenait la hauteur naturelle de l'image téléchargée. La carte prend la hauteur de ses textes, 110 pt au moins.
-        let preferredHeight = heightAnchor.constraint(equalToConstant: 110)
+        // retenait la hauteur naturelle de l'image téléchargée. La carte prend la hauteur de ses textes, 140 pt au moins.
+        let preferredHeight = heightAnchor.constraint(equalToConstant: Self.cardMinHeight)
         preferredHeight.priority = UILayoutPriority(250)
         preferredHeight.isActive = true
 

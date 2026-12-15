@@ -594,7 +594,6 @@ struct EventDetailView: View {
                 .buttonStyle(PlainButtonStyle())
                 .disabled(!button.isEnabled)
                 .accessibilityIdentifier("event_detail_primary_button")
-                .shadow(color: Color.black.opacity(0.18), radius: 8, x: 0, y: 3)
                 .padding(.horizontal, 20)
                 .padding(.bottom, Self.bottomButtonMargin)
             }

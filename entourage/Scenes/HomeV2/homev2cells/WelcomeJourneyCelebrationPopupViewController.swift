@@ -126,6 +126,11 @@ class WelcomeJourneyCelebrationPopupViewController: UIViewController {
 
     // MARK: - Confettis
 
+    /// Nombre de passages de confettis, durée d'émission d'un passage et délai entre deux départs (en secondes).
+    private static let confettiPasses = 3
+    private static let confettiPassDuration = 1.0
+    private static let confettiPassInterval = 2.5
+
     private var reduceMotion: Bool {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-UITestReduceMotion") { return true }
@@ -149,7 +154,7 @@ class WelcomeJourneyCelebrationPopupViewController: UIViewController {
             let cell = CAEmitterCell()
             cell.contents = Self.confettiImage(color: color).cgImage
             cell.birthRate = 5
-            cell.lifetime = 6
+            cell.lifetime = 4
             cell.velocity = 220
             cell.velocityRange = 80
             cell.emissionLongitude = .pi
@@ -163,9 +168,16 @@ class WelcomeJourneyCelebrationPopupViewController: UIViewController {
         }
         view.layer.addSublayer(emitter)
         confettiLayer = emitter
-        // On arrête d'émettre après ~2,5 s : les derniers confettis finissent de tomber.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak emitter] in
-            emitter?.birthRate = 0
+        // Trois passages de confettis, séparés par une pause, puis la pluie s'arrête pour laisser lire le texte.
+        emitter.birthRate = 0
+        for pass in 0..<Self.confettiPasses {
+            let start = Double(pass) * Self.confettiPassInterval
+            DispatchQueue.main.asyncAfter(deadline: .now() + start) { [weak emitter] in
+                emitter?.birthRate = 1
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + start + Self.confettiPassDuration) { [weak emitter] in
+                emitter?.birthRate = 0
+            }
         }
     }
 
