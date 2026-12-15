@@ -308,7 +308,7 @@ struct HomeWelcomeJourneyView: View {
                 .padding(.bottom, 16)
                 .accessibilityIdentifier("welcome_journey_carousel")
             }
-            .padding(.top, 32)
+            .padding(.top, 20)
             .background(Color("white_orange_home")) // matches the table view background
             .fixedSize(horizontal: false, vertical: true)
             .sheet(isPresented: $showHideConfirmation) {
