@@ -131,8 +131,9 @@ struct EventDetailView: View {
             }
         }
         .padding(.horizontal, 20)
-        .padding(.top, 16)
-        .padding(.bottom, 8)
+        // Barre compacte : sur un petit écran elle ne doit pas manger la page quand elle a son fond.
+        .padding(.top, 4)
+        .padding(.bottom, 6)
         .background(
             Color.white
                 .shadow(color: Color.black.opacity(0.08), radius: 4, x: 0, y: 2)
