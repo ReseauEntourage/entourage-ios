@@ -26,7 +26,7 @@ struct EventDetailView: View {
                     VStack(spacing: 0) {
                         cover
                         if model.event != nil { content }
-                        // Le bouton du bas flotte sur la page, sans bandeau : de la place en fin de page pour que
+                        // Le bouton du bas flotte sur la page, sur un bandeau blanc : de la place en fin de page pour que
                         // le dernier bloc puisse défiler au-dessus de lui (retour d'Alex, 10 décembre).
                         if model.event != nil && model.showsPrimaryButton {
                             Color.clear.frame(height: Self.bottomButtonRoom)
@@ -595,7 +595,14 @@ struct EventDetailView: View {
                 .disabled(!button.isEnabled)
                 .accessibilityIdentifier("event_detail_primary_button")
                 .padding(.horizontal, 20)
+                .padding(.top, 10)
                 .padding(.bottom, Self.bottomButtonMargin)
+                // Fond blanc plein : sur les petits iPhone (sans zone sûre en bas) le texte ne passe plus sous le bouton.
+                .background(
+                    Color.white
+                        .shadow(color: Color.black.opacity(0.08), radius: 6, x: 0, y: -2)
+                        .ignoresSafeArea(edges: .bottom)
+                )
             }
         }
         .frame(maxWidth: .infinity)
@@ -603,6 +610,6 @@ struct EventDetailView: View {
 
     /// Distance entre le bouton du bas et le bas de l'écran (la zone sûre s'y ajoute).
     private static let bottomButtonMargin: CGFloat = 8
-    /// Espace laissé en fin de page : bouton (48) + marge (8) + un peu d'air.
-    private static let bottomButtonRoom: CGFloat = 88
+    /// Espace laissé en fin de page : bouton (48) + marges (10 + 8) + un peu d'air.
+    private static let bottomButtonRoom: CGFloat = 76
 }
