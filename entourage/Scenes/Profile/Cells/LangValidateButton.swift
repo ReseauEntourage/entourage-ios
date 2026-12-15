@@ -26,7 +26,8 @@ class LangValidateButton:UITableViewCell{
     override func awakeFromNib() {
 
     }
-    func configure(){
+    func configure(hideCancel: Bool = false){
+        ui_btn_cancel.isHidden = hideCancel
         ui_button.addTarget(self, action: #selector(onButtonClicked), for: .touchUpInside)
         ui_btn_cancel.addTarget(self, action: #selector(onCancelClicked), for: .touchUpInside)
         configureOrangeButton(ui_button, withTitle: "validate".localized)

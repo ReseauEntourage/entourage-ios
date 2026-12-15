@@ -28,6 +28,8 @@ class ProfileLanguageChooseViewController:UIViewController{
     var lastSelectedIndexPath: IndexPath?
     var delegate:ProfileLanguageCloseDelegate?
     var fromSettings = false
+    /// Langue retirée de l'app : l'écran ne se quitte qu'après le choix d'une langue (pas de retour, pas d'annulation).
+    var isLanguageMandatory = false
     var lang:String = ""
 
     
@@ -40,6 +42,7 @@ class ProfileLanguageChooseViewController:UIViewController{
         ui_table_view.register(UINib(nibName: TranslationCell.identifier, bundle: nil), forCellReuseIdentifier: TranslationCell.identifier)
         ui_table_view.register(UINib(nibName: "EnhancedOnboardingTitle", bundle: nil), forCellReuseIdentifier: "titleCell")
         ui_table_view.register(UINib(nibName: "EnhancecOnboardingBackCell", bundle: nil), forCellReuseIdentifier: "enhancecOnboardingBackCell")
+        if isLanguageMandatory { isModalInPresentation = true }
         fillDTO()
 
     }
@@ -59,10 +62,10 @@ class ProfileLanguageChooseViewController:UIViewController{
     
     func fillDTO(){
         tableDTO.removeAll()
-        tableDTO.append(.backArrow)
+        if !isLanguageMandatory { tableDTO.append(.backArrow) }
         tableDTO.append(.title(title: "Choix de la langue"))
         let preferredLanguage = LanguageManager.loadLanguageFromPreferences()
-        let languages = ["fr", "en", "uk", "es", "de", "ro", "pl","ar"]
+        let languages = LanguageManager.supportedLanguages
         for lang in languages {
             let isSelected = lang == preferredLanguage
             tableDTO.append(.languageCell(lang: lang, isSelected: isSelected))
@@ -100,7 +103,7 @@ extension ProfileLanguageChooseViewController:UITableViewDelegate,UITableViewDat
             if let cell = ui_table_view.dequeueReusableCell(withIdentifier: "LangValidateButton") as? LangValidateButton{
                 cell.selectionStyle = .none
                 cell.delegate = self
-                cell.configure()
+                cell.configure(hideCancel: isLanguageMandatory)
                 return cell
             }
         case .translationCell:
@@ -188,6 +191,7 @@ extension ProfileLanguageChooseViewController:UITableViewDelegate,UITableViewDat
 
 extension ProfileLanguageChooseViewController:OnValidateButtonClickedDelegate{
     func onCancel() {
+        if isLanguageMandatory { return }
         self.dismiss(animated: true){
             
         }

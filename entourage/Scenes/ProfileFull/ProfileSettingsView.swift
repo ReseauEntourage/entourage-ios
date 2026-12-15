@@ -177,8 +177,7 @@ struct ProfileSettingsView: View {
         let preferredLanguage = LanguageManager.loadLanguageFromPreferences()
         let languageMapping: [String: String] = [
             "fr": "lang_fr", "en": "lang_en", "es": "lang_es",
-            "ar": "lang_ar", "uk": "lang_uk", "de": "lang_de",
-            "ro": "lang_ro", "pl": "lang_pl"
+            "ar": "lang_ar"
         ]
         let key = languageMapping[preferredLanguage]?.localized ?? "lang_fr".localized
         return String(key.dropFirst(3))

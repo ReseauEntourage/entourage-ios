@@ -1223,16 +1223,8 @@
 		2619CCE92AE948D000276D67 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/Localizable.strings; sourceTree = "<group>"; };
 		2619CCEA2AE9495800276D67 /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/LaunchScreen.strings; sourceTree = "<group>"; };
 		2619CCEB2AE9495800276D67 /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/Localizable.strings; sourceTree = "<group>"; };
-		2619CCEC2AE9496500276D67 /* uk */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = uk; path = uk.lproj/LaunchScreen.strings; sourceTree = "<group>"; };
-		2619CCED2AE9496500276D67 /* uk */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = uk; path = uk.lproj/Localizable.strings; sourceTree = "<group>"; };
 		2619CCEE2AE9497500276D67 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/LaunchScreen.strings; sourceTree = "<group>"; };
 		2619CCEF2AE9497500276D67 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/Localizable.strings; sourceTree = "<group>"; };
-		2619CCF02AE9497E00276D67 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/LaunchScreen.strings; sourceTree = "<group>"; };
-		2619CCF12AE9497E00276D67 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/Localizable.strings; sourceTree = "<group>"; };
-		2619CCF42AE94A3900276D67 /* pl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = pl; path = pl.lproj/LaunchScreen.strings; sourceTree = "<group>"; };
-		2619CCF52AE94A3900276D67 /* pl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = pl; path = pl.lproj/Localizable.strings; sourceTree = "<group>"; };
-		2619CCF62AE94A4200276D67 /* ro */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ro; path = ro.lproj/LaunchScreen.strings; sourceTree = "<group>"; };
-		2619CCF72AE94A4200276D67 /* ro */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ro; path = ro.lproj/Localizable.strings; sourceTree = "<group>"; };
 		2619CCF82AE94E5F00276D67 /* LanguageManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LanguageManager.swift; sourceTree = "<group>"; };
 		2619E1422A261C93000BD574 /* WelcomeTwoViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeTwoViewController.swift; sourceTree = "<group>"; };
 		2619E1442A262AC6000BD574 /* WelcomeTwoDescribingCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = WelcomeTwoDescribingCell.xib; sourceTree = "<group>"; };
@@ -3201,11 +3193,7 @@
 				Base,
 				fr,
 				ar,
-				uk,
 				es,
-				de,
-				pl,
-				ro,
 			);
 			mainGroup = 025D870D278DD33600909101;
 			packageReferences = (
@@ -4017,11 +4005,7 @@
 				025D8725278DD33800909101 /* Base */,
 				2619CCE82AE948D000276D67 /* fr */,
 				2619CCEA2AE9495800276D67 /* ar */,
-				2619CCEC2AE9496500276D67 /* uk */,
 				2619CCEE2AE9497500276D67 /* es */,
-				2619CCF02AE9497E00276D67 /* de */,
-				2619CCF42AE94A3900276D67 /* pl */,
-				2619CCF62AE94A4200276D67 /* ro */,
 			);
 			name = LaunchScreen.storyboard;
 			sourceTree = "<group>";
@@ -4032,11 +4016,7 @@
 				2619CCE62AE948AB00276D67 /* en */,
 				2619CCE92AE948D000276D67 /* fr */,
 				2619CCEB2AE9495800276D67 /* ar */,
-				2619CCED2AE9496500276D67 /* uk */,
 				2619CCEF2AE9497500276D67 /* es */,
-				2619CCF12AE9497E00276D67 /* de */,
-				2619CCF52AE94A3900276D67 /* pl */,
-				2619CCF72AE94A4200276D67 /* ro */,
 			);
 			name = Localizable.strings;
 			sourceTree = "<group>";

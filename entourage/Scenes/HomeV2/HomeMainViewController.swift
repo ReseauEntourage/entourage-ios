@@ -85,6 +85,8 @@ class HomeMainViewController: UIViewController, UIPopoverPresentationControllerD
     private var hasEvaluatedWelcomeAutoSkip = false
     /// Masquage du parcours demandé par le membre, appliqué sans attendre la réponse du backend.
     private var isWelcomeJourneyHiddenOptimistically = false
+    /// Le carrousel du parcours était affiché à la dernière construction de la home : sert à détecter sa fin.
+    private var welcomeJourneyWasShown = false
     
     var profileViewModel = MyProfileViewModel()
 
@@ -177,6 +179,7 @@ class HomeMainViewController: UIViewController, UIPopoverPresentationControllerD
         self.initHome()
         suggestionCoordinator.homeWillAppear()
         suggestionCoordinator.refreshIfNeeded()
+        presentMandatoryLanguageChoiceIfNeeded()
         self.checkForUpdates()
         self.ifEventLastDay()
         if let bundleIdentifier = Bundle.main.bundleIdentifier {
@@ -517,9 +520,14 @@ class HomeMainViewController: UIViewController, UIPopoverPresentationControllerD
         let userId = UserDefaults.currentUser?.uuid
 
         let isHiddenByUser = isWelcomeJourneyHiddenOptimistically || WelcomeJourneyHiddenFlag.isHidden(userId: userId)
-        if !welcomeJourneyVM.hideEntirely && !isUserProOrTeam && !isHiddenByUser {
+        let journeyIsShown = !welcomeJourneyVM.hideEntirely && !isUserProOrTeam && !isHiddenByUser
+        if journeyIsShown {
             tableDTO.append(.cellWelcomeJourney(viewModel: welcomeJourneyVM))
         }
+        // Fin du parcours (dernière étape franchie, retrait par le back) : l'appel au moteur parti pendant le parcours
+        // n'a renvoyé que l'Explorer, on rappelle pour que la suggestion principale apparaisse tout de suite.
+        let journeyJustEnded = welcomeJourneyWasShown && !journeyIsShown
+        welcomeJourneyWasShown = journeyIsShown
 
         // EN-9945 : fenêtre de félicitations dès que les 4 étapes sont franchies (faites ou passées), une seule fois par
         // utilisateur, même si la dernière étape a été franchie ailleurs ou lors d'une session précédente. Pas de fenêtre si
@@ -556,6 +564,7 @@ class HomeMainViewController: UIViewController, UIPopoverPresentationControllerD
         self.ui_table_view.reloadData()
         self.handleEnhancedOnboardingReturn()
         SVProgressHUD.dismiss()
+        if journeyJustEnded { suggestionCoordinator.journeyRemovedOnServer() }
     }
 
     // MARK: - Suggestion (moteur « Votre prochain pas », EN-9473)
@@ -1648,6 +1657,18 @@ extension HomeMainViewController: MyProfileNavigationDelegate, ImageReUpLoadDele
             vc.modalPresentationStyle = .fullScreen
             AppState.getTopViewController()?.present(vc, animated: true, completion: nil)
         }
+    }
+
+    /// Langue retirée de l'app (allemand, polonais, roumain, ukrainien) : l'utilisateur est envoyé vers le choix de
+    /// langue des paramètres, qu'il ne peut pas quitter avant d'avoir choisi.
+    private func presentMandatoryLanguageChoiceIfNeeded() {
+        guard LanguageManager.needsLanguageReselection(), presentedViewController == nil else { return }
+        let sb = UIStoryboard.init(name: StoryboardName.profileParams, bundle: nil)
+        guard let vc = sb.instantiateViewController(withIdentifier: "language") as? ProfileLanguageChooseViewController else { return }
+        vc.fromSettings = true
+        vc.isLanguageMandatory = true
+        vc.modalPresentationStyle = .fullScreen
+        present(vc, animated: true, completion: nil)
     }
 
     func showLanguageSelector() {

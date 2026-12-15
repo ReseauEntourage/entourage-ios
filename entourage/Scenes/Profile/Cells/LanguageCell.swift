@@ -49,26 +49,6 @@ class LanguageCell:UITableViewCell {
             ui_image_drapeau.image = UIImage(named: "drapeau_ar")
             ui_tv_translated_lang.text = "lang_ar".localized
             ui_tv_lang.text = "العربية"
-        case "uk":
-            //
-            ui_image_drapeau.image = UIImage(named: "drapeau_uk")
-            ui_tv_translated_lang.text = "lang_uk".localized
-            ui_tv_lang.text = "Українська"
-        case "de":
-            //
-            ui_image_drapeau.image = UIImage(named: "drapeau_de")
-            ui_tv_translated_lang.text = "lang_de".localized
-            ui_tv_lang.text = "Deutsch"
-        case "ro":
-            //
-            ui_image_drapeau.image = UIImage(named: "drapeau_ro")
-            ui_tv_translated_lang.text = "lang_ro".localized
-            ui_tv_lang.text = "Română"
-        case "pl":
-            //
-            ui_image_drapeau.image = UIImage(named: "drapeau_pl")
-            ui_tv_translated_lang.text = "lang_pl".localized
-            ui_tv_lang.text = "Polski"
         default:
             ui_image_drapeau.image = UIImage(named: "drapeau_fr")
             ui_tv_translated_lang.text = "lang_fr".localized

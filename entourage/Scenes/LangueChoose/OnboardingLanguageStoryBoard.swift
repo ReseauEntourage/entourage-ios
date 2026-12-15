@@ -56,7 +56,7 @@ class OnboardingLanguageStoryBoard: UIViewController {
             LanguageManager.saveLanguageToPreferences(languageCode: preferredLanguage)
         }
 
-        let languages = ["fr", "en", "uk", "es", "de", "ro", "pl", "ar"]
+        let languages = LanguageManager.supportedLanguages
         for lang in languages {
             let isSelected = lang == preferredLanguage
             tableDTO.append(.languageCell(lang: lang, isSelected: isSelected))

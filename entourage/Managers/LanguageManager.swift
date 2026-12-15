@@ -13,14 +13,19 @@ class LanguageManager {
     private static let languageMap: [String: String] = [
         "Français": "fr",
         "English": "en",
-        "Deutsch": "de",
         "Español": "es",
-        "Polski": "pl",
-        "Українська": "uk",
-        "Română": "ro",
         "العربية": "ar"
     ]
     
+    /// Langues proposées dans l'app (l'allemand, le polonais, le roumain et l'ukrainien ont été retirés).
+    static let supportedLanguages = ["fr", "en", "es", "ar"]
+
+    /// Vrai si la langue choisie auparavant n'existe plus : l'utilisateur doit en choisir une nouvelle.
+    static func needsLanguageReselection() -> Bool {
+        guard let saved = UserDefaults.standard.string(forKey: selectedLanguageKey) else { return false }
+        return !supportedLanguages.contains(saved)
+    }
+
     static func mapLanguageToCode(language: String) -> String {
         return languageMap[language] ?? "fr"  // Default to French if not found
     }
@@ -76,7 +81,9 @@ extension Bundle {
             object_setClass(Bundle.main, AnyLanguageBundle.self)
         }
         objc_setAssociatedObject(Bundle.main, &kBundle, nil, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
-        objc_setAssociatedObject(Bundle.main, &kBundle, Bundle(path: Bundle.main.path(forResource: language, ofType: "lproj")!), .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        // Langue retirée de l'app : pas de bundle, on retombe sur la langue par défaut (pas de crash).
+        guard let path = Bundle.main.path(forResource: language, ofType: "lproj") else { return }
+        objc_setAssociatedObject(Bundle.main, &kBundle, Bundle(path: path), .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
     }
 }
 
