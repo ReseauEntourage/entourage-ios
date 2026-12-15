@@ -187,7 +187,7 @@ workflows:
         - commit: ''
         - clone_depth: "-1"
         - tag: ''
-    - restore-spm-cache@2: {}
+    - restore-spm-cache@3.0.2: {}
     - file-downloader@1:
         inputs:
         - source: "$BITRISEIO_APPCONFIGURATIONS_URL"
