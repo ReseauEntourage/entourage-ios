@@ -539,6 +539,9 @@ class HomeMainViewController: UIViewController, UIPopoverPresentationControllerD
             DispatchQueue.main.async { [weak self] in
                 guard let self = self, self.presentedViewController == nil else { return }
                 let celebrationVC = WelcomeJourneyCelebrationPopupViewController()
+                // Fermeture de la pop de félicitations : la home se recharge, la suggestion principale est rappelée
+                // et on remonte en haut pour tout voir.
+                celebrationVC.onDismiss = { [weak self] in self?.refreshHomeAfterCelebration() }
                 celebrationVC.modalPresentationStyle = .overFullScreen
                 celebrationVC.modalTransitionStyle = .crossDissolve
                 self.present(celebrationVC, animated: true)
@@ -1669,6 +1672,22 @@ extension HomeMainViewController: MyProfileNavigationDelegate, ImageReUpLoadDele
         vc.isLanguageMandatory = true
         vc.modalPresentationStyle = .fullScreen
         present(vc, animated: true, completion: nil)
+    }
+
+    /// Après la pop de félicitations : recharge de la home, nouvel appel au moteur de suggestions (le back a pu retirer le
+    /// parcours entre-temps) et retour en haut de la liste.
+    private func refreshHomeAfterCelebration() {
+        initHome()
+        suggestionCoordinator.journeyRemovedOnServer()
+        if ui_table_view.numberOfRows(inSection: 0) > 0 {
+            ui_table_view.scrollToRow(at: IndexPath(row: 0, section: 0), at: .top, animated: true)
+        }
+        // Le résumé rechargé reconstruit la liste : on remonte aussi une fois celle-ci à jour.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
+            guard let self = self, self.ui_table_view.numberOfRows(inSection: 0) > 0 else { return }
+            self.ui_table_view.scrollToRow(at: IndexPath(row: 0, section: 0), at: .top, animated: true)
+            self.suggestionCoordinator.journeyRemovedOnServer()
+        }
     }
 
     func showLanguageSelector() {
