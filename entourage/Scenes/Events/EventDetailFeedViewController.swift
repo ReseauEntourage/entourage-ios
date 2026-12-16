@@ -341,6 +341,12 @@ class EventDetailFeedViewController: UIViewController {
 
         let alreadyMember = event?.members?.contains(where: { $0.uid == currentUserId }) ?? false
 
+        // Événement complet : aucune nouvelle inscription (le bouton est déjà désactivé, ceci couvre les autres entrées).
+        if !alreadyMember, let limit = event?.metadata?.place_limit, limit > 0,
+           let count = event?.membersCount, count >= limit {
+            return
+        }
+
         if !alreadyMember && (event?.metadata?.hasPlaceLimit ?? false) {
             showLimitedPlacesModal()
         } else {

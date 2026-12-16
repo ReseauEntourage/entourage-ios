@@ -196,8 +196,17 @@ final class EventDetailViewModel: ObservableObject {
         return (lat, lon)
     }
 
+    /// Complet : places limitées et participants connus, places atteintes. Ne concerne que les non-inscrits.
+    var isFull: Bool {
+        guard role == .visitor,
+              let limit = event?.metadata?.place_limit, limit > 0,
+              let count = event?.membersCount else { return false }
+        return count >= limit
+    }
+
     var primaryButton: EventDetailPrimaryButton {
         if isCanceled { return EventDetailPrimaryButton(title: "event_canceled".localized, isEnabled: false) }
+        if isFull { return EventDetailPrimaryButton(title: "event_full_button".localized, isEnabled: false) }
         switch role {
         case .organizer: return EventDetailPrimaryButton(title: "event_params_cancel".localized, isEnabled: true)
         case .participant: return EventDetailPrimaryButton(title: "event_detail_quit_button".localized, isEnabled: true)
